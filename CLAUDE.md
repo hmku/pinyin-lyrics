@@ -1,12 +1,13 @@
 # Pinyin Lyrics — project instructions
 
 Static Vite site (vanilla JS) showing Chinese pop lyrics with pinyin. Hosted on Vercel
-(project `pinyin-lyrics`, team `hku-projects`); every push to `main` deploys https://pinyin-lyrics.vercel.app.
+(project `pinyin-lyrics`, team `hku-projects`); every push to `main` deploys https://lyrics.harrisonku.com
+(custom domain, DNS on Vercel) and https://pinyin-lyrics.vercel.app.
 
 ## Hard rules
 - **Never commit lyric text** (copyright). The repo stores only metadata: `public/songs.json` (song list +
-  LRCLIB ids), `public/parts.json` (duet singer codes) and `public/chords/<lrclib_id>.json` (chord names + character
-  positions). The browser fetches lyrics from LRCLIB at runtime.
+  LRCLIB ids), `public/parts.json` (duet singer codes), `public/sections.json` (song-part labels) and
+  `public/chords/<lrclib_id>.json` (chord names + character positions). The browser fetches lyrics from LRCLIB at runtime.
   Annotated lyrics used as a source for duet parts live in the scratchpad, never in the repo.
 - Pinyin is computed client-side (`src/lyrics.js`): text → simplified via OpenCC `tw→cn` preset → pinyin-pro.
   Fix systematic misreadings there (`PY_CHAR_FIX`, `customPinyin`), not per song.
@@ -18,24 +19,40 @@ matching to LRCLIB, verifying matches, **duet singer colouring** (mandatory for 
 **guitar chords** (every song, when a chord sheet exists). Chord and part data are tied to the song's `lrclib_id`
 (line/character positions): if you switch a song to another LRCLIB version, redo its parts and chords.
 
+## Data quality (user requirement: web sources are often wrong — cross-check)
+- **Song-part labels**: `public/sections.json` (`{"<lrclib_id>": [{"before": i, "label": "Chorus"}]}`, i = non-empty
+  line index) is authoritative and overrides the `sections` inside chord files. Labels copied from chord sheets are
+  unreliable (Intro/Interlude on lyric lines, "Verse 2" in the middle of verse 1, "Chorus 1/3", duplicate labels inside
+  one chorus, last chorus called Outro). Derive/verify labels from OUR lyrics' structure: chorus = the block that
+  repeats (title hook), pre-chorus = short block repeating right before each chorus, verses = parallel non-repeating
+  blocks, bridge = once-only block late in the song; English labels Verse 1/2/3, Pre-Chorus, Chorus, Bridge, Outro, Rap.
+  Every song gets an entry, with or without chords. Prefer fewer, safer labels when ambiguous.
+- **Chords**: verify against a second independent tab (after transposition; ≥0.7 agreement = verified) and check capo;
+  single-source songs are "unverified". Some files were built from cleaned sheets (`"built_from": "file"`): never
+  regenerate those from `--ug` without comparing coverage.
+- **Duet parts**: use the original recording's labelled lyrics (NetEase / QQ Music), never a cover.
+- Fetch Ultimate Guitar slowly from ONE agent (parallel agents triggered a Cloudflare 429 challenge for >1 h).
+- Push as you go; delegate verification to subagents with disjoint song batches, each committing only its own paths
+  (sections.json: re-read + merge by key right before writing).
+
 ## Layout
 - `src/lyrics.js` — LRCLIB fetch/cache, `toLines`, pinyin annotation, duet `assignSingers`.
 - `src/main.js` — UI (sidebar search, toggles, routing `#/song/<lrclib_id>`, singer legend).
 - `scripts/resolve_lrclib.py` — playlist JSON → `public/songs.json`. `scripts/singer_parts.py` — annotated lyrics →
   `public/parts.json` line codes. `scripts/chords.py` — Ultimate Guitar tab / chord sheet → `public/chords/<id>.json`. `scripts/playlist_*.json` — source playlists (metadata only).
-- `docs/TODO.md` — open data work (e.g. duets still missing singer parts).
+- `docs/TODO.md` — open data work (duets missing singer parts, chords to verify, songs without chords).
 
 ## PWA / service worker
 - `vite-plugin-pwa` (config in `vite.config.js`) generates `manifest.webmanifest`, `sw.js` (Workbox) and `registerSW.js`
   at build time; icons are `public/icons/*.png` (rendered with Playwright; red rounded square + white 歌). Sidebar
   controls ("Download for offline", "Install app", iOS hint) live in `src/pwa.js`.
 - **Cached**: precache = app shell (index.html, JS, CSS, icons, manifest) + `songs.json` + `parts.json` (revisioned
-  by content hash, so every deploy that changes them ships a new SW). Runtime: `/chords/*.json` StaleWhileRevalidate
+  + `sections.json` (revisioned by content hash, so every deploy that changes them ships a new SW). Runtime: `/chords/*.json` StaleWhileRevalidate
   (only 200 + JSON responses are stored), LRCLIB `/api/get/*` CacheFirst (1 year), LRCLIB `/api/search` NetworkFirst.
   Lyrics are also in localStorage (`lrc:<id>`, `fetchLyrics`); "Download for offline" fills it for all songs (with
   429 backoff) and puts chord files into the `chords` cache.
 - **404 rule**: a missing `/chords/<id>.json` must stay a 404 (the app treats non-JSON / non-OK as "no chords").
-  `navigateFallback` (index.html) applies only to navigations and denylists `/chords/`, `/songs.json`, `/parts.json`,
+  `navigateFallback` (index.html) applies only to navigations and denylists `/chords/`, `/songs.json`, `/parts.json`, `/sections.json`,
   `/api/` and any path with a file extension. Don't add an SPA rewrite in Vercel. (`vite preview` itself answers
   missing files with index.html 200; test the 404 with a plain static server, e.g. `python3 -m http.server` in dist/.)
 - Updates: `registerType: 'autoUpdate'` + skipWaiting/clientsClaim; nothing to bump manually — a deploy changes the

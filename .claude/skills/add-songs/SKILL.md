@@ -1,6 +1,6 @@
 ---
 name: add-songs
-description: Add songs or a whole Spotify playlist to the pinyin-lyrics site - fetch the track list, deduplicate against public/songs.json, match each track to LRCLIB, verify the matches, add duet singer colouring (public/parts.json) for every duet/feature track, and add guitar chords (public/chords/<id>.json). Use when the user shares a Spotify playlist/song link or asks to add songs, fix a wrong match, or colour who sings what.
+description: Add songs or a whole Spotify playlist to the pinyin-lyrics site - fetch the track list, deduplicate against public/songs.json, match each track to LRCLIB, verify the matches, add duet singer colouring (public/parts.json) for every duet/feature track, add guitar chords (public/chords/<id>.json) and song-part labels (public/sections.json), and cross-check them. Use when the user shares a Spotify playlist/song link or asks to add songs, fix a wrong match, or colour who sings what.
 ---
 
 # Add songs (and duet singer parts)
@@ -65,6 +65,13 @@ Check in the browser: legend appears, no marker text (`男：`) left in the lyri
    The app shows chords only when `public/chords/<id>.json` exists (stores chord names + char positions, no lyrics).
    If you change an `lrclib_id`, re-run chords for it (positions are tied to that LRCLIB version's lines).
 
-## 6. Ship
-Update README song count, `npm run build`, commit, push to `main` (Vercel auto-deploys), then confirm
-`https://pinyin-lyrics.vercel.app/songs.json` has the new count.
+## 6. Song-part labels (every new song)
+Write `public/sections.json["<lrclib_id>"] = [{"before": i, "label": "Verse 1"}, ...]` (i = non-empty lyric line
+index). Start from the chord file's `sections` if any, but verify against the lyric structure (CLAUDE.md "Data
+quality"): chorus = repeating block, fix mid-verse "Verse 2", numbered choruses, Intro/Interlude on lyric lines,
+missing labels on repeated choruses. Never put lyric text in the file. Re-read + merge by key before writing.
+
+## 7. Verify, then ship
+Cross-check (or have a subagent cross-check) the new chords and labels as in CLAUDE.md "Data quality"; record
+unverified/no-chord songs in `docs/TODO.md`. Update README song count, `npm run build`, commit, push to `main` (Vercel
+auto-deploys), then confirm `https://lyrics.harrisonku.com/songs.json` has the new count.
