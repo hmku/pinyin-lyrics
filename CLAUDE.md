@@ -25,6 +25,22 @@ matching to LRCLIB, verifying matches, **duet singer colouring** (mandatory for 
   `public/parts.json` line codes. `scripts/chords.py` — Ultimate Guitar tab / chord sheet → `public/chords/<id>.json`. `scripts/playlist_*.json` — source playlists (metadata only).
 - `docs/TODO.md` — open data work (e.g. duets still missing singer parts).
 
+## PWA / service worker
+- `vite-plugin-pwa` (config in `vite.config.js`) generates `manifest.webmanifest`, `sw.js` (Workbox) and `registerSW.js`
+  at build time; icons are `public/icons/*.png` (rendered with Playwright; red rounded square + white 歌). Sidebar
+  controls ("Download for offline", "Install app", iOS hint) live in `src/pwa.js`.
+- **Cached**: precache = app shell (index.html, JS, CSS, icons, manifest) + `songs.json` + `parts.json` (revisioned
+  by content hash, so every deploy that changes them ships a new SW). Runtime: `/chords/*.json` StaleWhileRevalidate
+  (only 200 + JSON responses are stored), LRCLIB `/api/get/*` CacheFirst (1 year), LRCLIB `/api/search` NetworkFirst.
+  Lyrics are also in localStorage (`lrc:<id>`, `fetchLyrics`); "Download for offline" fills it for all songs (with
+  429 backoff) and puts chord files into the `chords` cache.
+- **404 rule**: a missing `/chords/<id>.json` must stay a 404 (the app treats non-JSON / non-OK as "no chords").
+  `navigateFallback` (index.html) applies only to navigations and denylists `/chords/`, `/songs.json`, `/parts.json`,
+  `/api/` and any path with a file extension. Don't add an SPA rewrite in Vercel. (`vite preview` itself answers
+  missing files with index.html 200; test the 404 with a plain static server, e.g. `python3 -m http.server` in dist/.)
+- Updates: `registerType: 'autoUpdate'` + skipWaiting/clientsClaim; nothing to bump manually — a deploy changes the
+  precache manifest and clients pick it up on the next load.
+
 ## Before pushing
 `npm run build` must pass; for UI changes, check it in headless Chromium (Playwright is preinstalled in cloud
 sessions) — open a duet (`#/song/31709775`) and a normal song (`#/song/17787`), and check there are no page errors.

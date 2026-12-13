@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pinyin Lyrics</title>
+  <meta name="description" content="Chinese pop lyrics with pinyin, duet singer colours and guitar chords." />
+  <meta name="theme-color" content="#b3402a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="歌詞" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>歌</text></svg>" />
 </head>
 <body>
@@ -20,6 +27,11 @@
       <div id="artistChips" class="chips"></div>
       <ul id="songList" class="song-list"></ul>
       <div id="online" class="online"></div>
+      <div id="appbar" class="appbar">
+        <button id="offlineBtn" class="appbar-btn" title="Save lyrics and chords of all songs for offline use"></button>
+        <button id="installBtn" class="appbar-btn install" hidden>⤓ Install app</button>
+        <div id="iosHint" class="ios-hint" hidden>Install: Share → Add to Home Screen <button id="iosHintClose" class="link" title="Dismiss">✕</button></div>
+      </div>
     </aside>
 
     <main id="main">

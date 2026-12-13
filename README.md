@@ -24,6 +24,15 @@ Static web app for reading Chinese pop lyrics (mostly Jay Chou 周杰倫) with p
 - Keyboard: `/` search · `j`/`k` or ←/→ next/prev song · `p` view · `t` tones · `s` script · `c` colours · `v` singers · `g` chords · `h` quiz · `+`/`-` size.
 - Deep links: `#/song/<lrclib_id>`.
 
+## Install as an app (works offline)
+The site is a PWA: install it once and it opens full-screen like an app and works without a connection.
+- **iPhone / iPad** (Safari): open https://pinyin-lyrics.vercel.app → Share button → **Add to Home Screen**.
+- **Android** (Chrome): menu ⋮ → **Install app** (or **Add to Home screen**), or tap **⤓ Install app** in the song list.
+- **Desktop** (Chrome / Edge): the install icon at the right of the address bar, or **⤓ Install app** at the bottom of the song list.
+- **Offline**: tap **⤓ Download for offline** at the bottom of the song list once (shows `Offline: 118/118 ✓` when done):
+  it saves lyrics and chords of every song in your list. Songs you've opened before work offline anyway.
+  Online search (LRCLIB) needs a connection. New versions of the app install themselves on the next visit.
+
 ## Develop
 ```bash
 npm install

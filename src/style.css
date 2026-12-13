@@ -135,3 +135,14 @@ rt { font-size: max(11px, calc(var(--size) * 0.45)); color: var(--py); font-weig
   #content { padding: 20px 16px 40px; }
   .toggles { gap: 6px; }
 }
+
+/* PWA controls (sidebar footer) */
+.appbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px 10px; border-top: 1px solid var(--line); flex-shrink: 0; font-size: 12px; }
+.appbar-btn { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+.appbar-btn:hover { color: var(--accent); border-color: var(--accent); }
+.appbar-btn.ok { border-color: transparent; padding-left: 0; }
+.appbar-btn.install { color: var(--accent); }
+.appbar-btn[hidden], .ios-hint[hidden] { display: none; }
+.ios-hint { color: var(--muted); width: 100%; display: flex; gap: 6px; align-items: center; }
+.ios-hint .link { margin-left: auto; color: var(--muted); }
+@media (display-mode: standalone) { .brand { padding-top: max(16px, env(safe-area-inset-top)); } .appbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); } }

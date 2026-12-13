@@ -1,4 +1,5 @@
 import './style.css';
+import { initPwa } from './pwa.js';
 import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
@@ -341,5 +342,6 @@ function routeFromHash() {
   await loadSongs();
   renderChips();
   renderList();
+  initPwa(() => songs);
   if (!routeFromHash()) showSong(songs.find((s) => displayTitle(s) === '晴天') || songs[0]);
 })();
