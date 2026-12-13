@@ -12,6 +12,12 @@
     --t1: #f0675d; --t2: #f0aa45; --t3: #5cc07a; --t4: #6aa2ee; --t5: #8f897c; }
 }
 * { box-sizing: border-box; }
+/* Status-bar strip (installed iOS app uses black-translucent: content runs under the status bar, whose text is
+   white). Dark mode: same as the page; light mode: brand red so the white clock/battery stay readable. */
+:root { --bar: #b3402a; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bar: #16150f; } }
+body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px);
+  background: var(--bar); z-index: 1000; pointer-events: none; }
 /* App shell: the page itself never scrolls (iOS rubber-banding / scroll chaining); only #content and the
    sidebar lists do. See CLAUDE.md "Mobile layout rules". */
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -52,7 +58,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* main */
 #main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-#toolbar { display: flex; align-items: center; gap: 12px; padding: 10px max(20px, env(safe-area-inset-right)) 10px 20px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
+#toolbar { display: flex; align-items: center; gap: 12px; padding: max(10px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px 20px; border-bottom: 1px solid var(--line); background: var(--bg); min-width: 0; }
 .toggles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; min-width: 0; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg button { border: none; background: none; padding: 6px 10px; font-size: 13px; }
