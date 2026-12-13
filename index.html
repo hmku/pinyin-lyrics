@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pinyin Lyrics</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>歌</text></svg>" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="logo">歌</span>
+        <div><div class="name">Pinyin Lyrics</div><div class="sub" id="count"></div></div>
+        <button id="closeSidebar" class="icon-btn mobile-only" title="Close">✕</button>
+      </div>
+      <div class="search-wrap">
+        <input id="search" type="search" placeholder="Search title, artist, pinyin (qingtian, qt)…  /" autocomplete="off" />
+      </div>
+      <div id="artistChips" class="chips"></div>
+      <ul id="songList" class="song-list"></ul>
+      <div id="online" class="online"></div>
+    </aside>
+
+    <main id="main">
+      <header id="toolbar">
+        <button id="openSidebar" class="icon-btn mobile-only" title="Songs">☰</button>
+        <div class="toggles">
+          <div class="seg" data-setting="mode" title="What to show (p cycles)">
+            <button data-value="both">字 + pīn</button>
+            <button data-value="hanzi">字</button>
+            <button data-value="pinyin">pīn</button>
+          </div>
+          <div class="seg" data-setting="tone" title="Tone style (t cycles)">
+            <button data-value="symbol">mǎ</button>
+            <button data-value="num">ma3</button>
+            <button data-value="none">ma</button>
+          </div>
+          <div class="seg" data-setting="script" title="Character set (s cycles)">
+            <button data-value="orig">原</button>
+            <button data-value="simp">简</button>
+            <button data-value="trad">繁</button>
+          </div>
+          <label class="toggle" title="Colour pinyin by tone (c)"><input type="checkbox" id="toneColors" /> tone colours</label>
+          <label class="toggle" title="Reveal pinyin on hover/tap only (h)"><input type="checkbox" id="hoverReveal" /> quiz</label>
+          <div class="size">
+            <button id="smaller" class="icon-btn" title="Smaller (-)">A−</button>
+            <button id="bigger" class="icon-btn" title="Bigger (+)">A+</button>
+          </div>
+        </div>
+      </header>
+
+      <section id="content">
+        <div id="songHeader"></div>
+        <div id="lyrics" class="lyrics"></div>
+      </section>
+      <nav id="pager">
+        <button id="prev" class="pager-btn">← prev <kbd>k</kbd></button>
+        <button id="next" class="pager-btn">next <kbd>j</kbd> →</button>
+      </nav>
+    </main>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
