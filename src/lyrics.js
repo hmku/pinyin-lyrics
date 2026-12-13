@@ -75,25 +75,28 @@ export function assignSingers(lines, part) {
     const nonEmpty = lines.filter(Boolean).length;
     if (nonEmpty !== part.lines.length) return null;
     let k = 0;
-    return lines.map((l) => ({ segs: l ? [{ text: l, who: part.lines[k++] }] : [] }));
+    return lines.map((l) => ({ segs: l ? [{ text: l, who: part.lines[k++], start: 0 }] : [] }));
   }
   const re = markerRe(Object.keys(part.markers));
   // "(G：echo)" = another singer's backing echo inside a line; it doesn't change who sings next.
   const alt = Object.keys(part.markers).sort((a, b) => b.length - a.length).map(reEsc).join('|');
   const echoRe = new RegExp(`[\\(（]\\s*(${alt})\\s*[:：]\\s*([^\\)）]*)[\\)）]`, 'g');
   let cur = '-';
-  const markerSegs = (piece, segs) => {
+  const push = (segs, raw, at, who) => {
+    const text = raw.trim();
+    if (text) segs.push({ text, who, start: at + (raw.length - raw.trimStart().length) });
+  };
+  const markerSegs = (piece, base, segs) => {
     let last = 0;
     let m;
     re.lastIndex = 0;
     while ((m = re.exec(piece))) {
-      const before = piece.slice(last, m.index).trim();
-      if (before) segs.push({ text: before, who: cur });
+      push(segs, piece.slice(last, m.index), base + last, cur);
       cur = part.markers[m[2]];
       last = m.index + m[0].length;
     }
-    const rest = piece.slice(last).trim();
-    if (rest) segs.push({ text: rest, who: CREDIT.test(rest) ? '-' : cur });
+    const rest = piece.slice(last);
+    push(segs, rest, base + last, CREDIT.test(rest) ? '-' : cur);
   };
   return lines.map((l) => {
     if (!l) return { segs: [] };
@@ -102,11 +105,11 @@ export function assignSingers(lines, part) {
     let m;
     echoRe.lastIndex = 0;
     while ((m = echoRe.exec(l))) {
-      markerSegs(l.slice(last, m.index), segs);
-      segs.push({ text: `(${m[2].trim()})`, who: part.markers[m[1]] });
+      markerSegs(l.slice(last, m.index), last, segs);
+      push(segs, m[2], m.index + m[0].indexOf(m[2]), part.markers[m[1]]);
       last = m.index + m[0].length;
     }
-    markerSegs(l.slice(last), segs);
+    markerSegs(l.slice(last), last, segs);
     return { segs, markerOnly: segs.length === 0 };
   });
 }
@@ -142,4 +145,18 @@ export function pinyinKeys(text) {
   const full = pinyin(s, { toneType: 'none', type: 'array', nonZh: 'consecutive' }).join('');
   const initials = pinyin(s, { pattern: 'first', toneType: 'none', type: 'array', nonZh: 'removed' }).join('');
   return { full: full.toLowerCase().replace(/[^a-z0-9]/g, ''), initials: initials.toLowerCase() };
+}
+
+// ---------- chords ----------
+const chordCache = new Map();
+/** public/chords/<id>.json or null. Format: see scripts/chords.py. */
+export async function fetchChords(id) {
+  if (chordCache.has(id)) return chordCache.get(id);
+  let d = null;
+  try {
+    const r = await fetch(`/chords/${id}.json`);
+    if (r.ok && (r.headers.get('content-type') || '').includes('json')) d = await r.json();
+  } catch { /* none */ }
+  chordCache.set(id, d);
+  return d;
 }

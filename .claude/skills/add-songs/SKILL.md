@@ -1,11 +1,13 @@
 ---
 name: add-songs
-description: Add songs or a whole Spotify playlist to the pinyin-lyrics site - fetch the track list, deduplicate against public/songs.json, match each track to LRCLIB, verify the matches, and add duet singer colouring (public/parts.json) for every duet/feature track. Use when the user shares a Spotify playlist/song link or asks to add songs, fix a wrong match, or colour who sings what.
+description: Add songs or a whole Spotify playlist to the pinyin-lyrics site - fetch the track list, deduplicate against public/songs.json, match each track to LRCLIB, verify the matches, add duet singer colouring (public/parts.json) for every duet/feature track, and add guitar chords (public/chords/<id>.json). Use when the user shares a Spotify playlist/song link or asks to add songs, fix a wrong match, or colour who sings what.
 ---
 
 # Add songs (and duet singer parts)
 
-Network: needs `open.spotify.com` and `lrclib.net` allowed (they are on the Default cloud environment).
+Network (all on the Default cloud environment): `open.spotify.com`, `lrclib.net`; duet labels: `music.163.com`,
+`www.kkbox.com`, `y.qq.com`/`c.y.qq.com`; chords: `www.ultimate-guitar.com`, `tabs.ultimate-guitar.com`, `www.91pu.com.tw`.
+`mojim.com` is allowed but unreachable from cloud egress; `genius.com` is refused by the environment service.
 
 ## 1. Track list from Spotify
 The embed page has all tracks in `__NEXT_DATA__` (no API key needed):
@@ -40,10 +42,24 @@ For each duet, in order of preference:
    `python3 scripts/singer_parts.py <lrclib_id> --src-file <file> --map 男=A 女=B 合=+ --singers A=… B=… --source-note <url> --dry-run`,
    review the table (no `?` left; fix by hand with `--codes`), run again without `--dry-run`. This writes
    `"lines": "AAB+-..."` (one code per non-empty lyric line of that LRCLIB entry).
+   Reachable sources: NetEase (`music.163.com/api/search/get?s=<q>&type=1`, then `/api/song/lyric?id=<id>&lv=1`),
+   KKBOX song pages, QQ Music lyric API (Referer `https://y.qq.com/`).
 3. If no source is reachable, do NOT guess: list the song in `docs/TODO.md` under "Duets missing singer parts".
 Codes: `A`,`B`,`C` singers, `+` together, `-` nobody/credits.
 Check in the browser: legend appears, no marker text (`男：`) left in the lyrics, colours look right.
 
-## 5. Ship
+## 5. Chords (every new song)
+1. Ultimate Guitar search: `https://www.ultimate-guitar.com/search.php?search_type=title&value=<title>` → JSON in the
+   `js-store` `data-content` attribute (`store.page.data.results`). Use type `Chords` only (Pro/Official are paywalled),
+   matching artist, most votes.
+2. `python3 scripts/chords.py <lrclib_id> --ug <tab_url> --dry-run --show` — review coverage (≥0.6), match, and that
+   chords sit on sensible characters; then run without `--dry-run`. Sheets in Chinese or romanized pinyin both work
+   (both sides are aligned as toneless pinyin syllables).
+3. Fallback: www.91pu.com.tw → save chords-over-lyrics text in the scratchpad (never the repo) →
+   `scripts/chords.py <id> --file <txt> --source-note <url>`. Nothing usable → no file (never invent chords).
+   The app shows chords only when `public/chords/<id>.json` exists (stores chord names + char positions, no lyrics).
+   If you change an `lrclib_id`, re-run chords for it (positions are tied to that LRCLIB version's lines).
+
+## 6. Ship
 Update README song count, `npm run build`, commit, push to `main` (Vercel auto-deploys), then confirm
 `https://pinyin-lyrics.vercel.app/songs.json` has the new count.

@@ -1,11 +1,11 @@
 import './style.css';
-import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART } from './lyrics.js';
+import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- settings ----------
-const DEFAULTS = { singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: 26, artist: '' };
+const DEFAULTS = { chords: true, singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: 26, artist: '' };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const save = () => localStorage.setItem('settings', JSON.stringify(settings));
 
@@ -89,26 +89,37 @@ function convertScript(text) {
   return text;
 }
 
-function renderLine(line, segs) {
+function renderLine(line, segs, chords) {
   if (!line) return '<div class="gap"></div>';
+  const cls = chords && chords.size ? 'line chorded' : 'line';
   if (segs) {
-    return `<div class="line">${segs.map((g) => `<span class="who who-${g.who === '+' ? 'both' : g.who}">${renderSeg(g.text)}</span>`).join(' ')}</div>`;
+    return `<div class="${cls}">${segs.map((g) => `<span class="who who-${g.who === '+' ? 'both' : g.who}">${renderSeg(g.text, g.start ?? 0, chords)}</span>`).join(' ')}</div>`;
   }
-  return `<div class="line">${renderSeg(line)}</div>`;
+  return `<div class="${cls}">${renderSeg(line, 0, chords)}</div>`;
 }
 
-function renderSeg(line) {
+/** chords: Map(UTF-16 index in the raw lyric line -> chord name); start = offset of `line` in that raw line. */
+function renderSeg(line, start = 0, chords = null) {
   const cells = annotate(line, settings.tone);
   const shown = Array.from(convertScript(line));
   const same = shown.length === cells.length;
   let html = '';
   let plain = '';
+  let pos = start;
   const flush = () => { if (plain) { html += `<span class="nz">${esc(plain)}</span>`; plain = ''; } };
   cells.forEach((c, i) => {
     const ch = same ? shown[i] : c.ch;
-    if (!c.han) { plain += ch; return; }
+    const chord = chords?.get(pos);
+    pos += c.ch.length;
+    let piece;
+    if (!c.han) {
+      if (!chord) { plain += ch; return; }
+      piece = `<span class="nz">${esc(ch)}</span>`;
+    } else {
+      piece = `<ruby class="t${c.tone}"><span class="hz">${esc(ch)}</span><rt>${esc(c.py)}</rt></ruby>`;
+    }
     flush();
-    html += `<ruby class="t${c.tone}"><span class="hz">${esc(ch)}</span><rt>${esc(c.py)}</rt></ruby>`;
+    html += chord ? `<span class="cw"><span class="chord">${esc(chord)}</span>${piece}</span>` : piece;
   });
   flush();
   return html;
@@ -125,21 +136,54 @@ function applyView() {
   });
   $('#toneColors').checked = settings.toneColors;
   $('#singers').checked = settings.singers;
+  $('#chordsBox').checked = settings.chords;
   app.classList.toggle('singer-colors', settings.singers);
   $('#hoverReveal').checked = settings.hoverReveal;
 }
 
 let lastRec = null;
+let lastChords = null; // chord data for current song (or null)
 function renderLyrics() {
   if (!lastRec || !current || lastRec.id !== current.lrclib_id) return;
   const lines = toLines(lastRec);
   const part = parts[current?.lrclib_id] || (hasGenericMarkers(lines) ? GENERIC_PART : null);
   const assigned = part ? assignSingers(lines, part) : null;
-  // drop marker-only lines, collapse runs of blank lines
-  const rows = lines.map((l, i) => ({ l, a: assigned?.[i] })).filter((r) => !r.a?.markerOnly);
+  const cd = settings.chords && lastChords && lastChords._id === current.lrclib_id ? lastChords : null;
+  // chord data is indexed by non-empty line number
+  let ne = -1;
+  const rows = lines.map((l, i) => {
+    if (l) ne++;
+    const cl = l && cd?.lines?.[ne];
+    return { l, a: assigned?.[i], ne: l ? ne : null, chords: cl ? new Map(cl) : null };
+  }).filter((r) => !r.a?.markerOnly);
   const out = rows.filter((r, i) => r.l || (i > 0 && rows[i - 1].l));
-  $('#lyrics').innerHTML = out.map((r) => renderLine(r.l, r.a?.segs)).join('');
+  const inter = new Map();
+  (cd?.interludes || []).forEach((it) => { const k = it.before; inter.set(k, [...(inter.get(k) || []), it]); });
+  const interHtml = (k) => (inter.get(k) || []).map((it) => `<div class="interlude"><span class="lbl">${esc(it.label || '')}</span>${it.chords.split(/\s+/).map((c) => `<span class="chord-i">${esc(c)}</span>`).join('')}</div>`).join('');
+  let html = '';
+  const done = new Set();
+  for (const r of out) {
+    if (r.ne !== null && !done.has(r.ne)) { html += interHtml(r.ne); done.add(r.ne); }
+    html += renderLine(r.l, r.a?.segs, r.chords);
+  }
+  for (const k of inter.keys()) if (!done.has(k) && k >= ne) html += interHtml(k);
+  $('#lyrics').innerHTML = html;
+  $('#app').classList.toggle('has-chords', !!cd);
   renderLegend(assigned ? part : null);
+  renderChordInfo();
+}
+
+function renderChordInfo() {
+  const box = $('#chordInfo');
+  const cd = lastChords && current && lastChords._id === current.lrclib_id ? lastChords : null;
+  $('#chordToggle').hidden = !cd;
+  if (!box) return;
+  if (!cd || !settings.chords) { box.innerHTML = ''; return; }
+  const bits = [];
+  if (cd.capo) bits.push(`Capo ${cd.capo}`);
+  if (cd.key) bits.push(`Key ${esc(cd.key)}`);
+  bits.push(`chords: <a href="${esc(cd.source)}" target="_blank" rel="noopener">source</a>`);
+  box.innerHTML = bits.join(' · ');
 }
 
 function renderLegend(part) {
@@ -163,15 +207,17 @@ async function showSong(s, { push = true } = {}) {
       ${!isSaved ? '· <button id="saveSong" class="link">★ save to my list</button>' : ''}
       ${s.mine ? '· <button id="unsaveSong" class="link">remove from my list</button>' : ''}
     </div>
-    <div id="legend" class="legend"></div>`;
+    <div id="legend" class="legend"></div>
+    <div id="chordInfo" class="chord-info"></div>`;
   $('#lyrics').innerHTML = '<div class="muted">Loading lyrics…</div>';
   renderList();
   $('#content').scrollTop = 0;
   document.body.classList.remove('sidebar-open');
   try {
-    const rec = await fetchLyrics(s.lrclib_id);
+    const [rec, cd] = await Promise.all([fetchLyrics(s.lrclib_id), fetchChords(s.lrclib_id)]);
     if (current !== s) return;
     lastRec = rec;
+    lastChords = cd ? { ...cd, _id: s.lrclib_id } : null;
     renderLyrics();
   } catch (e) {
     $('#lyrics').innerHTML = `<div class="muted">Couldn't load lyrics (${esc(e.message)}).</div>`;
@@ -207,6 +253,7 @@ function bind() {
   $('#toneColors').addEventListener('change', (e) => { settings.toneColors = e.target.checked; rerender(); });
   $('#hoverReveal').addEventListener('change', (e) => { settings.hoverReveal = e.target.checked; rerender(); });
   $('#singers').addEventListener('change', (e) => { settings.singers = e.target.checked; rerender(); });
+  $('#chordsBox').addEventListener('change', (e) => { settings.chords = e.target.checked; rerender(); });
   $('#smaller').onclick = () => { settings.size = Math.max(14, settings.size - 2); rerender(); };
   $('#bigger').onclick = () => { settings.size = Math.min(56, settings.size + 2); rerender(); };
   $('#prev').onclick = () => step(-1);
@@ -263,6 +310,7 @@ function bind() {
     else if (k === 't') cycle('tone');
     else if (k === 's') cycle('script');
     else if (k === 'c') { settings.toneColors = !settings.toneColors; rerender(); }
+    else if (k === 'g') { settings.chords = !settings.chords; rerender(); }
     else if (k === 'v') { settings.singers = !settings.singers; rerender(); }
     else if (k === 'h') { settings.hoverReveal = !settings.hoverReveal; rerender(); }
     else if (k === '+' || k === '=') $('#bigger').click();

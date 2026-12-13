@@ -83,6 +83,23 @@ kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); bord
 .singer-colors[data-mode="pinyin"] .lyrics .who-B rt { color: var(--sB); }
 .singer-colors[data-mode="pinyin"] .lyrics .who-both rt { color: var(--sBoth); }
 
+/* chords */
+.cw { position: relative; display: inline-block; }
+[data-mode="pinyin"] .cw { margin-right: 0.35em; }
+[data-mode="pinyin"] .cw ruby { margin-right: 0; }
+.chord { position: absolute; left: 0; bottom: 100%; font-size: max(11px, calc(var(--size) * 0.48)); font-weight: 700;
+  color: var(--accent); white-space: nowrap; line-height: 1; padding-bottom: 3px; font-family: ui-monospace, Menlo, monospace; }
+.has-chords .line.chorded { padding-top: calc(max(11px, var(--size) * 0.48) + 6px); }
+.interlude { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin: 4px 0 calc(var(--size) * 0.5);
+  font-family: ui-monospace, Menlo, monospace; font-size: max(12px, calc(var(--size) * 0.5)); }
+.interlude .lbl { color: var(--muted); font-family: inherit; font-size: 0.85em; }
+.interlude .lbl:empty { display: none; }
+.chord-i { color: var(--accent); font-weight: 700; }
+.chord-info { color: var(--muted); font-size: 13px; margin: -16px 0 24px; }
+.chord-info:empty { display: none; }
+.chord-info a { color: var(--accent); }
+.legend:not(:empty) + .chord-info { margin-top: -18px; }
+
 /* lyrics */
 .lyrics { max-width: 1000px; }
 .line { font-size: var(--size); line-height: 1.25; margin: 0 0 calc(var(--size) * 0.55); }
