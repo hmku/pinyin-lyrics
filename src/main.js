@@ -15,6 +15,7 @@ let songs = [];          // curated (songs.json) + user-saved
 let visible = [];        // filtered list in sidebar order
 let current = null;      // song object
 let parts = {};          // lrclib_id -> duet singer data (public/parts.json)
+let sectionsData = {};   // lrclib_id -> [{before, label}] verified song parts (public/sections.json); overrides chord-sheet labels
 const saved = () => JSON.parse(localStorage.getItem('savedSongs') || '[]');
 
 const displayTitle = (s) => s.title.replace(/\s+-\s+.*$/, '');
@@ -28,8 +29,10 @@ function indexSong(s) {
 }
 
 async function loadSongs() {
-  const [d, p] = await Promise.all([fetch('/songs.json').then((r) => r.json()), fetch('/parts.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  const opt = (u) => fetch(u).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  const [d, p, sec] = await Promise.all([fetch('/songs.json').then((r) => r.json()), opt('/parts.json'), opt('/sections.json')]);
   parts = p;
+  sectionsData = sec;
   const ids = new Set(d.songs.map((s) => s.lrclib_id));
   const mine = saved().filter((s) => !ids.has(s.lrclib_id)).map((s) => ({ ...s, mine: true }));
   songs = [...d.songs.filter((s) => s.lrclib_id), ...mine].map(indexSong);
@@ -162,7 +165,8 @@ function renderLyrics() {
   (cd?.interludes || []).forEach((it) => { const k = it.before; inter.set(k, [...(inter.get(k) || []), it]); });
   const interHtml = (k) => (inter.get(k) || []).map((it) => `<div class="interlude"><span class="lbl">${esc(it.label || '')}</span>${it.chords.split(/\s+/).map((c) => `<span class="chord-i">${esc(c)}</span>`).join('')}</div>`).join('');
   // song-part labels (Verse/Chorus…) come with the chord data, shown even when chords are toggled off
-  const secData = lastChords && lastChords._id === current.lrclib_id ? lastChords.sections || [] : [];
+  const secData = sectionsData[current.lrclib_id]
+    || (lastChords && lastChords._id === current.lrclib_id ? lastChords.sections || [] : []);
   const secs = new Map(secData.map((x) => [x.before, x.label]));
   const secHtml = (k) => (secs.has(k) ? `<div class="section-label">${esc(secs.get(k))}</div>` : '');
   let html = '';

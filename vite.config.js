@@ -27,14 +27,14 @@ export default defineConfig({
       },
       workbox: {
         // App shell + song metadata. Chords are runtime-cached (they change often and many are missing).
-        globPatterns: ['**/*.{js,css,html}', 'songs.json', 'parts.json'], // + manifest, icons (added by the plugin),
+        globPatterns: ['**/*.{js,css,html}', 'songs.json', 'parts.json', 'sections.json'], // + manifest, icons (added by the plugin),
         globIgnores: ['chords/**'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         // Only real navigations get index.html; data files must keep their own status (missing chords = 404).
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/chords\//, /^\/songs\.json$/, /^\/parts\.json$/, /^\/api\//, /\.[a-z0-9]+$/i],
+        navigateFallbackDenylist: [/^\/chords\//, /^\/songs\.json$/, /^\/parts\.json$/, /^\/sections\.json$/, /^\/api\//, /\.[a-z0-9]+$/i],
         runtimeCaching: [
           {
             urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/chords/'),
