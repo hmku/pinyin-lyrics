@@ -100,6 +100,11 @@ kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); bord
 .chord-info a { color: var(--accent); }
 .legend:not(:empty) + .chord-info { margin-top: -18px; }
 
+/* song parts */
+.section-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  border-left: 3px solid var(--accent); padding: 1px 0 1px 8px; margin: calc(var(--size) * 0.6) 0 calc(var(--size) * 0.35); }
+.lyrics > .section-label:first-child { margin-top: 0; }
+
 /* lyrics */
 .lyrics { max-width: 1000px; }
 .line { font-size: var(--size); line-height: 1.25; margin: 0 0 calc(var(--size) * 0.55); }

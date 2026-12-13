@@ -13,7 +13,8 @@ Output JSON:
   {"source", "capo", "key", "coverage",
    "lines": {"<i>": [[char_index, "Em7"], ...]},   # i = index among NON-EMPTY lyric lines (src/lyrics.js toLines),
                                                   # char_index = UTF-16 index in that raw line
-   "interludes": [{"before": i, "label": "Intro", "chords": "Em7 Cadd9 G D/F#"}]}
+   "interludes": [{"before": i, "label": "Intro", "chords": "Em7 Cadd9 G D/F#"}],
+   "sections": [{"before": i, "label": "Chorus"}]}         # song-part labels (from the sheet's [Verse]/[Chorus]…)
 """
 from __future__ import annotations
 
@@ -21,8 +22,11 @@ import argparse
 import difflib
 import html
 import json
+import os
 import re
+import subprocess
 import sys
+import time
 import unicodedata
 import urllib.request
 from pathlib import Path
@@ -45,10 +49,28 @@ def width(ch: str) -> int:
     return 2 if unicodedata.east_asian_width(ch) in "WF" else 1
 
 
+CACHE = Path(os.environ.get("CHORDS_CACHE", Path.home() / ".cache" / "pinyin-lyrics" / "ug"))
+
+
+def ug_page(url: str) -> str:
+    """Fetch with curl (UG answers Python's urllib with HTTP 429) and cache on disk (outside the repo)."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f = CACHE / (re.sub(r"\W+", "_", url)[-120:] + ".html")
+    if f.exists() and f.stat().st_size > 1000:
+        return f.read_text(encoding="utf-8")
+    for attempt in range(4):
+        r = subprocess.run(["curl", "-s", "--max-time", "30", "-A", UA["User-Agent"], url], capture_output=True)
+        h = r.stdout.decode("utf-8", "replace")
+        if "js-store" in h:
+            f.write_text(h, encoding="utf-8")
+            return h
+        time.sleep(3 * (attempt + 1))
+    raise RuntimeError(f"could not fetch {url}")
+
+
 def ug_content(ref: str) -> tuple[str, dict]:
     tab_id = re.search(r"(\d+)\s*$", ref).group(1)
-    req = urllib.request.Request(f"https://tabs.ultimate-guitar.com/tab/{tab_id}", headers=UA)
-    h = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
+    h = ug_page(f"https://tabs.ultimate-guitar.com/tab/{tab_id}")
     d = json.loads(html.unescape(re.search(r'class="js-store" data-content="([^"]+)"', h).group(1)))
     tv = d["store"]["page"]["data"]["tab_view"]
     meta = tv.get("meta") or {}
@@ -99,8 +121,25 @@ def tokens_of_text(text: str) -> list[tuple[str, int, int]]:
     return toks
 
 
+def clean_label(x: str) -> str:
+    x = re.sub(r"\s*[x×]\s*\d+\s*$|\s*\(?\d+x\)?\s*$", "", x.strip(), flags=re.I)
+    return x[:1].upper() + x[1:] if x else x
+
+
+def is_other_script_copy(rows: list, text: str) -> bool:
+    """A chord-less line right after a chorded lyric row that is the same lyric in the other script
+    (pinyin under Chinese, or Chinese under pinyin) with a similar syllable count."""
+    if not rows or rows[-1][0] != "lyric" or not rows[-1][2]:
+        return False
+    prev = rows[-1][1]
+    if bool(HAN.search(prev)) == bool(HAN.search(text)):
+        return False
+    n1, n2 = len(tokens_of_text(prev)), len(tokens_of_text(text))
+    return n1 > 0 and abs(n1 - n2) <= max(2, 0.3 * n1)
+
+
 def parse_sheet(content: str):
-    """-> list of rows: ("lyric", text, [(col, chord)]) | ("inter", label, "chords")"""
+    """-> list of rows: ("lyric", text, [(col, chord)]) | ("inter", label, "chords") | ("section", label)"""
     rows = []
     label = ""
     raw = content.replace("\r", "").split("\n")
@@ -112,7 +151,8 @@ def parse_sheet(content: str):
             continue
         m = SECTION.match(line)
         if m and "[ch]" not in line:
-            label = m.group(1)
+            label = clean_label(m.group(1))
+            rows.append(("section", label))
             i += 1
             continue
         plain = re.sub(r"\[/?ch\]", "", line)
@@ -142,7 +182,8 @@ def parse_sheet(content: str):
             text += line[pos:]
             rows.append(("lyric", text, chords))
         elif plain.strip() and (HAN.search(plain) or re.search(r"[a-zA-Z]{2,}", plain)) and not re.search(r"capo|tuning|key:", plain, re.I):
-            rows.append(("lyric", plain, []))
+            if not is_other_script_copy(rows, plain):
+                rows.append(("lyric", plain, []))
         i += 1
     return rows
 
@@ -207,12 +248,33 @@ def build(lrclib_id: int, content: str, meta: dict) -> dict:
         nxt = next((si for si, (_, rr) in enumerate(st) if rr > ri and si in s2t), None)
         before = tt[s2t[nxt]][1] if nxt is not None else len(target)
         inter.append({"before": before, "label": r[1], "chords": r[2]})
+    # sections: a header followed by lyric rows -> label before the first aligned target line
+    sections: list[dict] = []
+    for ri, r in enumerate(rows):
+        if r[0] != "section" or not r[1]:
+            continue
+        nxt_row = next((k for k in range(ri + 1, len(rows)) if rows[k][0] in ("lyric", "section")), None)
+        if nxt_row is None or rows[nxt_row][0] != "lyric":
+            continue  # instrumental section: shown via its interlude row
+        nxt = next((si for si, (_, rr) in enumerate(st) if rr >= nxt_row and si in s2t), None)
+        if nxt is None:
+            continue
+        before = tt[s2t[nxt]][1]
+        if not any(x["before"] == before for x in sections) and (not sections or before > sections[-1]["before"]):
+            sections.append({"before": before, "label": r[1]})
+    # choruses the sheet didn't write out again: same opening line as a labelled chorus
+    for sec in [x for x in sections if re.search(r"chorus|副歌", x["label"], re.I) and not re.search(r"pre", x["label"], re.I)]:
+        key = (norm[sec["before"]], norm[sec["before"] + 1] if sec["before"] + 1 < len(norm) else "")
+        for li in range(len(target) - 1):
+            if norm[li] and (norm[li], norm[li + 1]) == key and all(abs(x["before"] - li) > 1 for x in sections):
+                sections.append({"before": li, "label": sec["label"]})
+    sections.sort(key=lambda x: x["before"])
     lyric_lines = [i for i, l in enumerate(target) if HAN.search(l) or re.search(r"[A-Za-z]{2,}", l)]
     cov = round(sum(1 for i in lyric_lines if i in lines) / max(1, len(lyric_lines)), 2)
     match = round(sum(n for *_, n in sm.get_matching_blocks()) / max(1, len(a)), 2)
     return {**meta, "coverage": cov, "match": match,
             "lines": {str(k): sorted([[ci, c] for ci, c in v.items()]) for k, v in sorted(lines.items())},
-            "interludes": inter}, target
+            "interludes": inter, "sections": sections}, target
 
 
 def main() -> None:
@@ -243,6 +305,8 @@ def main() -> None:
         for i, l in enumerate(target):
             for it in inter.get(i, []):
                 print(f"     [{it['label']}] {it['chords']}")
+            for sec in [x for x in data["sections"] if x["before"] == i]:
+                print(f"   == {sec['label']} ==")
             cs = dict(data["lines"].get(str(i), []))
             print(f"{i:3d} " + "".join(f"[{cs[k]}]{ch}" if k in cs else ch for k, ch in enumerate(l)))
     print(json.dumps({k: data[k] for k in ("source", "capo", "key", "coverage", "match")}, ensure_ascii=False), file=sys.stderr)

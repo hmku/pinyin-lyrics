@@ -161,10 +161,14 @@ function renderLyrics() {
   const inter = new Map();
   (cd?.interludes || []).forEach((it) => { const k = it.before; inter.set(k, [...(inter.get(k) || []), it]); });
   const interHtml = (k) => (inter.get(k) || []).map((it) => `<div class="interlude"><span class="lbl">${esc(it.label || '')}</span>${it.chords.split(/\s+/).map((c) => `<span class="chord-i">${esc(c)}</span>`).join('')}</div>`).join('');
+  // song-part labels (Verse/Chorus…) come with the chord data, shown even when chords are toggled off
+  const secData = lastChords && lastChords._id === current.lrclib_id ? lastChords.sections || [] : [];
+  const secs = new Map(secData.map((x) => [x.before, x.label]));
+  const secHtml = (k) => (secs.has(k) ? `<div class="section-label">${esc(secs.get(k))}</div>` : '');
   let html = '';
   const done = new Set();
   for (const r of out) {
-    if (r.ne !== null && !done.has(r.ne)) { html += interHtml(r.ne); done.add(r.ne); }
+    if (r.ne !== null && !done.has(r.ne)) { html += interHtml(r.ne) + secHtml(r.ne); done.add(r.ne); }
     html += renderLine(r.l, r.a?.segs, r.chords);
   }
   for (const k of inter.keys()) if (!done.has(k) && k >= ne) html += interHtml(k);
