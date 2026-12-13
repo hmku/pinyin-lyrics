@@ -21,7 +21,8 @@ Static web app for reading Chinese pop lyrics (mostly Jay Chou 周杰倫) with p
   quiz mode (pinyin hidden until you hover/tap a character) · font size. Settings persist.
 - Search by characters (traditional or simplified), artist, full pinyin (`qingtian`) or initials (`qt`); filter by artist.
 - "Search LRCLIB" finds any other song online (use characters or an English title); ★ save it to your list (stored in your browser).
-- Keyboard: `/` search · `j`/`k` or ←/→ next/prev song · `p` view · `t` tones · `s` script · `c` colours · `v` singers · `g` chords · `h` quiz · `+`/`-` size.
+- **← Back / Forward →** (bottom bar) move through the songs you've viewed, like browser history; the browser back button and the phone's back gesture do the same.
+- Keyboard: `/` search · `[` / `]` or Alt+←/→ back/forward through viewed songs · `p` view · `t` tones · `s` script · `c` colours · `v` singers · `g` chords · `h` quiz · `+`/`-` size.
 - Deep links: `#/song/<lrclib_id>`.
 
 ## Install as an app (works offline)

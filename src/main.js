@@ -6,8 +6,13 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- settings ----------
-const DEFAULTS = { chords: true, singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: 26, artist: '' };
-const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
+// Phones get a smaller default font size. A stored size counts as the user's choice if they pressed A-/A+
+// (sizeChosen) or it differs from the old universal default 26 (saved before sizeChosen existed).
+const SMALL_SCREEN = window.matchMedia('(max-width: 760px)').matches;
+const DEFAULTS = { chords: true, singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: SMALL_SCREEN ? 22 : 26, artist: '' };
+const stored = JSON.parse(localStorage.getItem('settings') || '{}');
+if (!stored.sizeChosen && stored.size === 26) delete stored.size;
+const settings = { ...DEFAULTS, ...stored };
 const save = () => localStorage.setItem('settings', JSON.stringify(settings));
 
 // ---------- songs ----------
@@ -178,9 +183,30 @@ function renderLyrics() {
   for (const k of inter.keys()) if (!done.has(k) && k >= ne) html += interHtml(k);
   $('#lyrics').innerHTML = html;
   $('#app').classList.toggle('has-chords', !!cd);
+  fitChords();
   renderLegend(assigned ? part : null);
   renderChordInfo();
 }
+
+/** Chord labels hang to the right of their character; at the end of a (wrapped) row, shift them left so they
+ *  stay inside the lyrics column instead of overflowing the screen edge. */
+function fitChords() {
+  const box = $('#lyrics');
+  const labels = box.querySelectorAll('.chord');
+  if (!labels.length) return;
+  labels.forEach((c) => { c.style.left = ''; });
+  const right = box.getBoundingClientRect().right;
+  labels.forEach((c) => {
+    const over = c.getBoundingClientRect().right - right;
+    if (over > 0) c.style.left = `${-Math.ceil(over)}px`;
+  });
+}
+let fitWidth = 0;
+new ResizeObserver(([e]) => {
+  const w = Math.round(e.contentRect.width);
+  if (w !== fitWidth) { fitWidth = w; requestAnimationFrame(fitChords); }
+}).observe(document.querySelector('#lyrics'));
+document.fonts?.ready.then(fitChords);
 
 function renderChordInfo() {
   const box = $('#chordInfo');
@@ -204,9 +230,26 @@ function renderLegend(part) {
   box.innerHTML = items.join('');
 }
 
+// ---------- viewing history (browser history: phone back gesture / browser back also work) ----------
+// Every viewed song is a history entry with state {pos}; histMax = newest position (per tab, survives reload).
+let histPos = typeof history.state?.pos === 'number' ? history.state.pos : 0;
+let histMax = Math.max(histPos, Number(sessionStorage.getItem('histMax') || 0));
+if (typeof history.state?.pos !== 'number') histMax = 0;
+function setHist(pos, max = histMax) {
+  histPos = pos; histMax = max;
+  sessionStorage.setItem('histMax', String(max));
+  $('#back').disabled = histPos <= 0;
+  $('#fwd').disabled = histPos >= histMax;
+}
+
 async function showSong(s, { push = true } = {}) {
+  const prev = current;
   current = s;
-  if (push) history.replaceState(null, '', `#/song/${s.lrclib_id}`);
+  if (push) {
+    const url = `#/song/${s.lrclib_id}`;
+    if (prev && prev.lrclib_id !== s.lrclib_id) { history.pushState({ pos: histPos + 1 }, '', url); setHist(histPos + 1, histPos + 1); }
+    else { history.replaceState({ pos: histPos }, '', url); setHist(histPos); }
+  }
   document.title = `${displayTitle(s)} · Pinyin Lyrics`;
   const isSaved = s.mine || songs.some((x) => x.lrclib_id === s.lrclib_id && !x.mine && !x.online);
   $('#songHeader').innerHTML = `
@@ -233,12 +276,6 @@ async function showSong(s, { push = true } = {}) {
   }
 }
 
-function step(d) {
-  const list = visible.length ? visible : songs;
-  const i = current ? list.findIndex((s) => s.lrclib_id === current.lrclib_id) : -1;
-  const next = list[(i + d + list.length) % list.length];
-  if (next) showSong(next);
-}
 
 // ---------- events ----------
 function cycle(key) {
@@ -263,10 +300,10 @@ function bind() {
   $('#hoverReveal').addEventListener('change', (e) => { settings.hoverReveal = e.target.checked; rerender(); });
   $('#singers').addEventListener('change', (e) => { settings.singers = e.target.checked; rerender(); });
   $('#chordsBox').addEventListener('change', (e) => { settings.chords = e.target.checked; rerender(); });
-  $('#smaller').onclick = () => { settings.size = Math.max(14, settings.size - 2); rerender(); };
-  $('#bigger').onclick = () => { settings.size = Math.min(56, settings.size + 2); rerender(); };
-  $('#prev').onclick = () => step(-1);
-  $('#next').onclick = () => step(1);
+  $('#smaller').onclick = () => { settings.size = Math.max(14, settings.size - 2); settings.sizeChosen = true; rerender(); };
+  $('#bigger').onclick = () => { settings.size = Math.min(56, settings.size + 2); settings.sizeChosen = true; rerender(); };
+  $('#back').onclick = () => { if (histPos > 0) history.back(); };
+  $('#fwd').onclick = () => { if (histPos < histMax) history.forward(); };
   $('#openSidebar').onclick = () => document.body.classList.add('sidebar-open');
   $('#closeSidebar').onclick = () => document.body.classList.remove('sidebar-open');
 
@@ -310,11 +347,14 @@ function bind() {
   });
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input')) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key;
+    if (e.altKey && !e.metaKey && !e.ctrlKey && (k === 'ArrowLeft' || k === 'ArrowRight')) {
+      e.preventDefault(); $(k === 'ArrowLeft' ? '#back' : '#fwd').click(); return;
+    }
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (k === '/') { e.preventDefault(); $('#search').focus(); $('#search').select(); }
-    else if (k === 'j' || k === 'ArrowRight') step(1);
-    else if (k === 'k' || k === 'ArrowLeft') step(-1);
+    else if (k === '[') $('#back').click();
+    else if (k === ']') $('#fwd').click();
     else if (k === 'p') cycle('mode');
     else if (k === 't') cycle('tone');
     else if (k === 's') cycle('script');
@@ -325,7 +365,17 @@ function bind() {
     else if (k === '+' || k === '=') $('#bigger').click();
     else if (k === '-') $('#smaller').click();
   });
-  window.addEventListener('hashchange', routeFromHash);
+  // back/forward (buttons, keys, browser, phone gesture) and hand-edited URLs
+  window.addEventListener('popstate', (e) => {
+    if (typeof e.state?.pos === 'number') setHist(e.state.pos);
+    else { history.replaceState({ pos: histPos + 1 }, '', location.hash); setHist(histPos + 1, histPos + 1); } // typed a new #/song/ URL
+    routeFromHash();
+  });
+  window.addEventListener('hashchange', routeFromHash); // fallback; no-op when popstate already showed the song
+  // The page itself never scrolls (fixed app shell). iOS can still nudge the layout viewport when the keyboard
+  // opens for the search field; put it back once the keyboard is gone.
+  const unscroll = () => { if (window.scrollY || window.scrollX) window.scrollTo(0, 0); };
+  $('#search').addEventListener('blur', () => setTimeout(unscroll, 50));
 }
 
 function routeFromHash() {
@@ -345,6 +395,8 @@ function routeFromHash() {
 }
 
 (async function init() {
+  if (typeof history.state?.pos !== 'number') history.replaceState({ pos: 0 }, '', location.href);
+  setHist(histPos);
   applyView();
   bind();
   await loadSongs();

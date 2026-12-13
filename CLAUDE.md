@@ -41,6 +41,30 @@ matching to LRCLIB, verifying matches, **duet singer colouring** (mandatory for 
 - Updates: `registerType: 'autoUpdate'` + skipWaiting/clientsClaim; nothing to bump manually — a deploy changes the
   precache manifest and clients pick it up on the next load.
 
+## Navigation
+`← Back` / `Forward →` (bottom bar, keys `[` `]` / Alt+←/→) walk the songs the user actually viewed, via real browser
+history: `showSong` pushes a history entry (state `{pos}`) when a *different* song is opened, replaces it otherwise;
+`popstate` shows the song from the URL. `histMax` (sessionStorage) disables Forward at the newest entry. There is no
+next/prev-in-list navigation any more.
+
+## Mobile layout rules
+Must hold on phones (360–430px, iOS Safari, Android Chrome, installed PWA) and at 2× zoom (≈190px layout width):
+- **The page never scrolls**: html/body are `overflow: hidden`, body `position: fixed`, `#app` is `100dvh`. Only
+  `#content` (lyrics), the sidebar song list / online results and the toolbar's control row scroll, all with
+  `overscroll-behavior: contain` (no scroll chaining / rubber-banding of the outer page).
+- **No horizontal overflow**: lyric lines wrap per character (`<ruby>`/`.cw` are inline); no fixed widths on mobile.
+  The chord row is reserved per chorded character (`.cw` padding-top, or `rt` padding-top in 字+pīn mode, because
+  ruby annotations overflow into padding), never per line, so wrapped rows keep their chord space. `fitChords()`
+  shifts labels at the right edge left (re-run on render and on width change).
+- Mobile toolbar = ☰ + one horizontally scrolling row of controls. Search input ≥16px (no iOS focus zoom).
+  `viewport-fit=cover` + `env(safe-area-inset-*)` padding on toolbar, content, pager, sidebar. Pinch-zoom stays enabled.
+- Phones default to font size 22 (desktop 26) unless the user pressed A−/A+ (`settings.sizeChosen`).
+- Test: Playwright with devices `iPhone 13`, `Pixel 7`, a 360px and a 190px viewport, songs 17787 / 31709775 /
+  15393902, modes 字+pīn, pīn, chords off, size 56: `document.scrollingElement.scrollWidth <= clientWidth`,
+  `#content.scrollWidth <= clientWidth`, every `.chord` right edge ≤ viewport; touch-scroll (CDP
+  `Input.synthesizeScrollGesture`) leaves `window.scrollY === 0` while `#content.scrollTop` grows. Look at screenshots.
+  LRCLIB rate-limits many fresh contexts: route `lrclib.net/api/get/*` through an in-test cache.
+
 ## Before pushing
 `npm run build` must pass; for UI changes, check it in headless Chromium (Playwright is preinstalled in cloud
 sessions) — open a duet (`#/song/31709775`) and a normal song (`#/song/17787`), and check there are no page errors.
