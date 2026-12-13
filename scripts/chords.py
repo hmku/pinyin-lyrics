@@ -1,16 +1,25 @@
 """Chord sheet -> public/chords/<lrclib_id>.json (chord names + character positions only, no lyrics).
 
 Usage:
-  python scripts/chords.py <lrclib_id> --ug <ultimate-guitar tab url or id> [--dry-run]
-  python scripts/chords.py <lrclib_id> --file sheet.txt --source-note <url>   # chords-over-lyrics text
+  python scripts/chords.py <lrclib_id> --ug <ultimate-guitar tab url or id> [--dry-run] [--key X] [--capo N]
+  python scripts/chords.py <lrclib_id> --file sheet.txt --source-note <url> [--key X] [--capo N]
+  Key/capo: flags win; else UG metadata (--ug); else "Key: X" / "Capo: N" text in the sheet.
 
 How it works: the sheet's lyric lines (Chinese characters OR romanized pinyin) and our LRCLIB lyric lines
 are both turned into toneless pinyin syllable tokens; the two token streams are aligned (difflib), and each
 chord is attached to the syllable under/after its column, i.e. to a character of our lyric line.
 Lines the sheet skips (repeated choruses) copy chords from an identical line that has them.
+Several chords on one syllable are spread forward onto the following chord-free syllables of the line (up to the
+next chorded one); what doesn't fit is joined with spaces ("E7 E7/G#") at the last slot. Within a line a chord
+identical to the previous chord is dropped (strum-marker sheets repeat it every beat); the first chord of a line is
+always kept. "N.C." / "NC" (no chord) is a chord token, normalized to "N.C.".
+
+built_from: "ug" (--ug run) or "file" (--file run, usually a hand-cleaned sheet). Never regenerate a file whose
+built_from is "file" (or a known cleaned-sheet song) from --ug without comparing coverage/match first: the cleaned
+sheet usually aligns better and the UG output would silently replace it.
 
 Output JSON:
-  {"source", "capo", "key", "coverage",
+  {"source", "capo", "key", "built_from", "coverage", "match",
    "lines": {"<i>": [[char_index, "Em7"], ...]},   # i = index among NON-EMPTY lyric lines (src/lyrics.js toLines),
                                                   # char_index = UTF-16 index in that raw line
    "interludes": [{"before": i, "label": "Intro", "chords": "Em7 Cadd9 G D/F#"}],
@@ -40,7 +49,37 @@ OUT = Path(__file__).resolve().parent.parent / "public" / "chords"
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"}
 t2s = OpenCC("t2s").convert
 HAN = re.compile(r"[㐀-鿿豈-﫿]")
-CHORD = re.compile(r"^[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*(sus\d*|add\d+|maj\d*|M\d*|[#b]\d+|\(\w+\))*(/[A-G][#b]?)?$")
+CHORD = re.compile(r"^(N\.?C\.?|[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*(sus\d*|add\d+|maj\d*|M\d*|[#b]\d+|\(\w+\))*(/[A-G][#b]?)?)$")
+NO_CHORD = re.compile(r"(?<![\w\]])N\.?C\.?(?![\w\[])")
+
+
+def norm_chord(c: str) -> str:
+    return "N.C." if re.fullmatch(r"N\.?C\.?", c.strip()) else c
+
+
+def dedupe_consecutive(chords: list) -> list:
+    """[(pos, chord), ...] in line order -> drop a chord equal to the previous chord of the same line."""
+    out: list = []
+    for item in chords:
+        if not out or out[-1][1] != item[1]:
+            out.append(item)
+    return out
+
+
+def sheet_meta(content: str, meta: dict, capo: int | None = None, key: str | None = None) -> dict:
+    """Fill capo/key: explicit flags win, then existing meta (UG), then "Capo: N" / "Key: X" text in the sheet."""
+    meta = dict(meta)
+    if capo is not None:
+        meta["capo"] = capo
+    elif meta.get("capo") in (None, 0):
+        m = re.search(r"capo\D{0,6}(\d+)", content, re.I)
+        meta["capo"] = int(m.group(1)) if m else meta.get("capo")
+    if key:
+        meta["key"] = key
+    elif not meta.get("key"):
+        m = re.search(r"\b(?:key|tonality|調|调)\s*(?:of\s*)?[:：=]?\s*([A-G][#b♯♭]?m?)(?![a-z])", content, re.I)
+        meta["key"] = m.group(1).replace("♯", "#").replace("♭", "b") if m else meta.get("key")
+    return meta
 SECTION = re.compile(r"^\s*\[([^\]]+)\]\s*$")
 # guitar-tab staff lines in any tuning ("e|--0--", "Eb|-3-", "D#|", "|---2---|")
 TAB_LINE = re.compile(r"^\s*([A-Ga-g][#b]?\s?\|.*--.*|[eBGDAE][#b]?\|.*|\|?[-\d|hpbrsx/\\~()*. ]*-{4,}[-\d|hpbrsx/\\~()*. ]*)$")
@@ -240,7 +279,7 @@ def plain_chord_line(line: str) -> str | None:
             continue
         if not CHORD.match(tok):
             return None
-        out += line[pos:m.start()] + f"[ch]{tok}[/ch]"
+        out += line[pos:m.start()] + f"[ch]{norm_chord(tok)}[/ch]"
         pos, n = m.end(), n + 1
     return out + line[pos:] if n else None
 
@@ -255,6 +294,8 @@ def parse_sheet(content: str):
         if k >= len(raw):
             return ""
         x = raw[k].replace("[tab]", "").replace("[/tab]", "")
+        if "[ch]" in x and not HAN.search(x):  # bare "N.C." between tagged chords
+            x = NO_CHORD.sub(lambda mm: "[ch]N.C.[/ch]", re.sub(r"\[ch\]\s*N\.?C\.?\s*\[/ch\]", "N.C.", x))
         return x if TAB_LINE.match(x) else plain_chord_line(x) or x
 
     def skip(x: str) -> bool:  # tab staff lines, chord-fingering lines ("[ch]Am[/ch] x02210", "Em - 022000 or 779987")
@@ -280,9 +321,10 @@ def parse_sheet(content: str):
             chords, col, pos = [], 0, 0
             for mm in re.finditer(r"\[ch\](.*?)\[/ch\]", line):
                 col += len(line[pos:mm.start()])
-                chords.append((col, mm.group(1)))
+                chords.append((col, norm_chord(mm.group(1))))
                 col += len(mm.group(1))
                 pos = mm.end()
+            chords = dedupe_consecutive(chords)
             nxt = get(i + 1)
             if nxt.strip() and "[ch]" not in nxt and not SECTION.match(nxt) and not skip(nxt) \
                     and not COPY_HEADER.search(nxt):
@@ -296,9 +338,10 @@ def parse_sheet(content: str):
             text, chords, pos = "", [], 0
             for mm in re.finditer(r"\[ch\](.*?)\[/ch\]", line):
                 text += line[pos:mm.start()]
-                chords.append((sum(width(c) for c in text), mm.group(1)))
+                chords.append((sum(width(c) for c in text), norm_chord(mm.group(1))))
                 pos = mm.end()
             text += line[pos:]
+            chords = dedupe_consecutive(chords)
             rows.append(("lyric", text, chords))
         elif plain.strip() and (HAN.search(plain) or re.search(r"[a-zA-Z]{2,}", plain)) \
                 and not re.search(r"capo|tuning|key:", plain, re.I) \
@@ -306,6 +349,25 @@ def parse_sheet(content: str):
             rows.append(("lyric", plain, []))
         i += 1
     return drop_other_script_copies(rows)
+
+
+def place_chords(flat: list[tuple[int, str]], slots: list[int]) -> dict[int, str]:
+    """[(char_idx, chord)] in order -> {char_idx: chord}. Several chords on one char: the extra ones move forward
+    onto the line's following syllable chars (`slots`) that have no chord, up to the next chorded char; the rest
+    are joined with spaces at the last slot used."""
+    groups: dict[int, list[str]] = {}
+    for ci, c in flat:
+        groups.setdefault(ci, []).append(c)
+    out: dict[int, str] = {}
+    taken = sorted(groups)
+    for n, ci in enumerate(taken):
+        chs = groups[ci]
+        nxt = taken[n + 1] if n + 1 < len(taken) else None
+        free = [s for s in slots if s > ci and (nxt is None or s < nxt)]
+        pos = [ci] + free[:len(chs) - 1]
+        for k, p in enumerate(pos):
+            out[p] = " ".join(chs[k:]) if k == len(pos) - 1 else chs[k]
+    return out
 
 
 def build(lrclib_id: int, content: str, meta: dict, target: list[str] | None = None):
@@ -341,11 +403,13 @@ def build(lrclib_id: int, content: str, meta: dict, target: list[str] | None = N
         elif op == "replace" and j2 > j1:
             for k in range(i1, i2):
                 s2t[k] = j1 + min(j2 - j1 - 1, round((k - i1) * (j2 - j1) / max(1, i2 - i1)))
-    lines: dict[int, dict[int, str]] = {}
-    for si, chs in chord_at.items():
+    flat: dict[int, list[tuple[int, str]]] = {}  # target line -> [(char_idx, chord)] in sheet order
+    for si in sorted(chord_at):
         if si in s2t:
             _, li, ci = tt[s2t[si]]
-            lines.setdefault(li, {})[ci] = chs[-1]
+            flat.setdefault(li, []).extend((ci, c) for c in chord_at[si])
+    lines = {li: place_chords(dedupe_consecutive(fl), [ci for _, ci, _, _ in tokenize(target[li])])
+             for li, fl in flat.items()}
     # copy chords to identical lines the sheet didn't repeat
     norm = [re.sub(r"[\W_]+", "", t2s(l)) for l in target]
     for li in range(len(target)):
@@ -401,6 +465,7 @@ def main() -> None:
     g.add_argument("--file")
     ap.add_argument("--source-note", default="")
     ap.add_argument("--capo", type=int)
+    ap.add_argument("--key")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--show", action="store_true", help="print lines with chords inline for review")
     a = ap.parse_args()
@@ -408,11 +473,7 @@ def main() -> None:
         content, meta = ug_content(a.ug)
     else:
         content, meta = Path(a.file).read_text(encoding="utf-8"), {"capo": None, "key": None, "source": a.source_note}
-    if a.capo is not None:
-        meta["capo"] = a.capo
-    if meta.get("capo") in (None, 0):
-        m = re.search(r"capo\D{0,6}(\d+)", content, re.I)
-        meta["capo"] = int(m.group(1)) if m else meta.get("capo")
+    meta = {**sheet_meta(content, meta, a.capo, a.key), "built_from": "ug" if a.ug else "file"}
     data, target = build(a.lrclib_id, content, meta)
     if a.show:
         inter = {}
@@ -425,7 +486,7 @@ def main() -> None:
                 print(f"   == {sec['label']} ==")
             cs = dict(data["lines"].get(str(i), []))
             print(f"{i:3d} " + "".join(f"[{cs[k]}]{ch}" if k in cs else ch for k, ch in enumerate(l)))
-    print(json.dumps({k: data[k] for k in ("source", "capo", "key", "coverage", "match")}, ensure_ascii=False), file=sys.stderr)
+    print(json.dumps({k: data[k] for k in ("source", "capo", "key", "built_from", "coverage", "match")}, ensure_ascii=False), file=sys.stderr)
     if not a.dry_run:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / f"{a.lrclib_id}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")

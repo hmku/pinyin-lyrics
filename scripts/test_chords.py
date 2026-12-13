@@ -11,13 +11,13 @@ sys.path.insert(0, str(Path(__file__).parent))
 import chords  # noqa: E402
 from chords import build, parse_sheet, plain_chord_line, split_pinyin, tokenize  # noqa: E402
 
-META = {"capo": None, "key": None, "source": "test"}
+META = {"capo": None, "key": None, "source": "test", "built_from": "file"}
 TARGET = ["我想你了", "你在哪里", "天空很蓝", "白云很白"]
 
 
 def run(sheet: str, target: list[str] = TARGET) -> dict:
     data, _ = build(0, sheet, META, target)
-    assert set(data) == {"source", "capo", "key", "coverage", "match", "lines", "interludes", "sections"}, data.keys()
+    assert set(data) == {"source", "capo", "key", "built_from", "coverage", "match", "lines", "interludes", "sections"}, data.keys()
     return data
 
 
@@ -124,6 +124,42 @@ def test_repeated_copy() -> None:
 def test_repeated_lines_copied() -> None:
     d = run("[ch]G[/ch]\n我想你了\n[ch]C[/ch]\n你在哪里\n", ["我想你了", "你在哪里", "我想你了！"])
     assert d["lines"]["2"] == [[0, "G"]], d["lines"]
+
+
+def test_several_chords_one_syllable() -> None:
+    # 4 chords over a 2-char word: spread onto following chord-free syllables, rest joined at the last slot
+    d = run("E7 E7/G# Am Gm7 C\n天空\n", ["天空很蓝"])
+    assert d["lines"]["0"] == [[0, "E7"], [1, "E7/G#"], [2, "Am"], [3, "Gm7 C"]], d["lines"]
+    # no free syllable before the next chorded one -> joined with spaces
+    d = run("[ch]E7[/ch][ch]E7/G#[/ch]我[ch]Am[/ch]想你了\n", ["我想你了"])
+    assert d["lines"]["0"] == [[0, "E7 E7/G#"], [1, "Am"]], d["lines"]
+    assert chords.place_chords([(0, "A"), (0, "B"), (2, "C")], [0, 1, 2, 3]) == {0: "A", 1: "B", 2: "C"}
+
+
+def test_no_chord_token() -> None:
+    assert plain_chord_line("N.C.  G  NC") == "[ch]N.C.[/ch]  [ch]G[/ch]  [ch]N.C.[/ch]"
+    rows = lyric_rows("[ch]Am[/ch]  N.C.  [ch]G[/ch]\n我想你了\n")
+    assert rows == [("lyric", "我想你了", [(0, "Am"), (4, "N.C."), (10, "G")])], rows
+    d = run("[ch]N.C.[/ch]     [ch]G[/ch]\n我想你了\n", ["我想你了"])
+    assert d["lines"]["0"] == [[0, "N.C."], [3, "G"]], d["lines"]
+
+
+def test_repeated_chord_in_line_dropped() -> None:
+    # strum-marker sheet: same chord written on every beat -> keep the first; a new line restarts
+    d = run("G   G   G   C\n我想你了\nC   C   D\n你在哪里\n", ["我想你了", "你在哪里"])
+    assert d["lines"]["0"] == [[0, "G"], [3, "C"]], d["lines"]
+    assert d["lines"]["1"] == [[0, "C"], [3, "D"]], d["lines"]
+    assert chords.dedupe_consecutive([(0, "G"), (1, "G"), (2, "C"), (3, "G")]) == [(0, "G"), (2, "C"), (3, "G")]
+
+
+def test_sheet_meta() -> None:
+    m = chords.sheet_meta("Key: Bb\nCapo: 3\n[ch]G[/ch]\n", {"capo": None, "key": None})
+    assert m == {"capo": 3, "key": "Bb"}, m
+    # flags win over text; UG metadata wins over text
+    assert chords.sheet_meta("Key: Bb\nCapo 3", {"capo": None, "key": None}, 0, "C") == {"capo": 0, "key": "C"}
+    assert chords.sheet_meta("Key: Bb", {"capo": 2, "key": "Em"}) == {"capo": 2, "key": "Em"}
+    assert chords.sheet_meta("no info", {"capo": None, "key": None}) == {"capo": None, "key": None}
+    assert chords.sheet_meta("KEY : F#m", {"capo": None, "key": None})["key"] == "F#m"
 
 
 if __name__ == "__main__":

@@ -53,15 +53,25 @@ Check in the browser: legend appears, no marker text (`男：`) left in the lyri
 ## 5. Chords (every new song)
 1. Ultimate Guitar search: `https://www.ultimate-guitar.com/search.php?search_type=title&value=<title>` → JSON in the
    `js-store` `data-content` attribute (`store.page.data.results`). Use type `Chords` only (Pro/Official are paywalled),
-   matching artist, most votes.
+   matching artist, most votes. **Fetch UG slowly, from ONE agent at a time** (≥2 s between requests; `ug_page`
+   caches pages): parallel agents triggered a Cloudflare 429 challenge that lasted >1 h.
 2. `python3 scripts/chords.py <lrclib_id> --ug <tab_url> --dry-run --show` — review coverage (≥0.6), match, and that
    chords sit on sensible characters; then run without `--dry-run`. Sheets in Chinese or romanized pinyin both work
    (both sides are aligned as toneless pinyin syllables). The parser already handles, so no per-song wrapper is
    needed: untagged chord lines ("Em7  Cadd9  G"), joined pinyin ("duīqì"), tab staves in any tuning (Eb|, e|),
-   a Chinese + pinyin row per line (either order), and sheets that write the song twice (trad + simp, or Chinese +
-   pinyin: only the chorded/first copy is aligned). After changing `chords.py`, run `python3 scripts/test_chords.py`.
-3. Fallback: www.91pu.com.tw → save chords-over-lyrics text in the scratchpad (never the repo) →
-   `scripts/chords.py <id> --file <txt> --source-note <url>`. Nothing usable → no file (never invent chords).
+   a Chinese + pinyin row per line (either order), sheets that write the song twice (trad + simp, or Chinese +
+   pinyin: only the chorded/first copy is aligned), "N.C." tokens, several chords on one syllable (spread forward /
+   joined "E7 E7/G#"), and strum sheets repeating a chord every beat (repeats within a line dropped).
+   `--key X` / `--capo N` override; otherwise UG metadata, then "Key: X" / "Capo: N" text in the sheet.
+   After changing `chords.py`, run `python3 scripts/test_chords.py`.
+3. Verify: cross-check against a second independent UG tab (compare chord sequences after transposition; ≥0.7
+   agreement = verified) and check the capo against the other tabs. Note single-source songs as unverified.
+4. Fallback: other UG tabs — also search by simplified / pinyin / English title, the "Misc Soundtrack" / "Misc
+   Television" listings, and the artist page filtered to Chords. A hand-cleaned sheet (scratchpad, never the repo) goes
+   through `scripts/chords.py <id> --file <txt> --source-note <url>`. Nothing usable → no file (never invent chords).
+   (www.91pu.com.tw is NOT usable: it serves scrambled decoy sheets unless logged in.)
+5. Output has `built_from`: "ug" (--ug) or "file" (--file, cleaned sheet). **Never regenerate a `built_from: "file"`
+   song from --ug** (or overwrite any existing file) without comparing coverage/match with the old file first.
    The app shows chords only when `public/chords/<id>.json` exists (stores chord names + char positions, no lyrics).
    If you change an `lrclib_id`, re-run chords for it (positions are tied to that LRCLIB version's lines).
 
