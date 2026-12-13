@@ -56,6 +56,16 @@ def ug_content(ref: str) -> tuple[str, dict]:
                                        "source": f"https://tabs.ultimate-guitar.com/tab/{tab_id}"}
 
 
+def latin_base(ch: str) -> str:
+    """ASCII letter for a Latin letter, dropping pinyin tone marks (sāi -> sai, lǜ -> lv); '' otherwise."""
+    if ch.isascii():
+        return ch if ch.isalpha() else ""
+    d = unicodedata.normalize("NFD", ch)
+    if not (d[0].isascii() and d[0].isalpha()):
+        return ""
+    return "v" if d[0] in "uU" and "\u0308" in d else d[0]
+
+
 def tokens_of_text(text: str) -> list[tuple[str, int, int]]:
     """(token, start_col, end_col) using display columns (CJK = 2)."""
     toks: list[tuple[str, int, int]] = []
@@ -77,10 +87,10 @@ def tokens_of_text(text: str) -> list[tuple[str, int, int]]:
         if HAN.match(ch):
             flush()
             toks.append((next(han_py), col, col + w))
-        elif ch.isascii() and ch.isalpha():
+        elif (base := latin_base(ch)):
             if not word:
                 wstart = col
-            word += ch
+            word += base
         else:
             flush()
         col += w
@@ -97,7 +107,7 @@ def parse_sheet(content: str):
     i = 0
     while i < len(raw):
         line = raw[i].replace("[tab]", "").replace("[/tab]", "")
-        if re.match(r"^\s*[eBGDAE]\|", line) or re.search(r"\[/ch\]\s+[x\d]{6}\s*$", line):
+        if re.match(r"^\s*[eBGDAE]\|", line) or re.search(r"\[/ch\]\s*[-:=]?\s*[x\d]{6}\s*$", line):
             i += 1
             continue
         m = SECTION.match(line)
@@ -184,8 +194,11 @@ def build(lrclib_id: int, content: str, meta: dict) -> dict:
     for li in range(len(target)):
         if li not in lines and norm[li]:
             src = next((k for k in lines if norm[k] == norm[li]), None)
-            if src is not None:
-                lines[li] = dict(lines[src])
+            if src is not None:  # map via kept-char positions: the lines may differ in punctuation/spaces
+                keep = lambda l: [i for i, c in enumerate(l) if re.match(r"[^\W_]", c)]
+                ks, kd = keep(target[src]), keep(target[li])
+                lines[li] = {kd[ks.index(ci)] if ci in ks and len(ks) == len(kd) else ci: c
+                             for ci, c in lines[src].items()}
     # interludes: place before the target line aligned to the next sheet lyric row
     inter = []
     for ri, r in enumerate(rows):
