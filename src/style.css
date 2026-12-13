@@ -55,6 +55,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .seg button.on { background: var(--accent); color: #fff; }
 .toggle { font-size: 13px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; cursor: pointer; user-select: none; }
 .toggle input { accent-color: var(--accent); }
+.toggle[hidden] { display: none; }
 .icon-btn { border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 9px; font-size: 13px; }
 .size { display: inline-flex; gap: 4px; }
 #content { flex: 1; overflow-y: auto; padding: 28px 32px 60px; }
@@ -65,6 +66,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pager-btn { background: none; border: none; color: var(--muted); font-size: 13px; }
 .pager-btn:hover { color: var(--accent); }
 kbd { font-family: inherit; font-size: 11px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+/* duet singers */
+:root { --sA: #2563c9; --sB: #c8366f; --sC: #1f8f5a; --sBoth: #7c4dcc; }
+@media (prefers-color-scheme: dark) { :root { --sA: #6aa2f0; --sB: #f07aa6; --sC: #5cc08a; --sBoth: #b393f0; } }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin: -16px 0 24px; }
+.legend:empty { display: none; }
+.legend .who { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; background: currentColor; display: inline-block; }
+.legend .who-A { color: var(--sA); } .legend .who-B { color: var(--sB); } .legend .who-C { color: var(--sC); } .legend .who-both { color: var(--sBoth); }
+.singer-colors .lyrics .who-A .hz, .singer-colors .lyrics .who-A .nz { color: var(--sA); }
+.singer-colors .lyrics .who-B .hz, .singer-colors .lyrics .who-B .nz { color: var(--sB); }
+.singer-colors .lyrics .who-C .hz, .singer-colors .lyrics .who-C .nz { color: var(--sC); }
+.singer-colors .lyrics .who-both .hz, .singer-colors .lyrics .who-both .nz { color: var(--sBoth); }
+.singer-colors[data-mode="pinyin"] .lyrics .who-A rt { color: var(--sA); }
+.singer-colors[data-mode="pinyin"] .lyrics .who-B rt { color: var(--sB); }
+.singer-colors[data-mode="pinyin"] .lyrics .who-both rt { color: var(--sBoth); }
 
 /* lyrics */
 .lyrics { max-width: 1000px; }

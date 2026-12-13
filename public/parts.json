@@ -1,0 +1,56 @@
+{
+ "17170471": {
+  "markers": {
+   "合": "+",
+   "女": "B",
+   "女男": "+",
+   "男": "A",
+   "男女": "+"
+  },
+  "singers": {
+   "A": "林俊傑 JJ",
+   "B": "蔡卓妍 Charlene"
+  },
+  "source": "inline markers in LRCLIB 17170471"
+ },
+ "29479038": {
+  "markers": {
+   "合": "+",
+   "女": "B",
+   "女男": "+",
+   "男": "A",
+   "男女": "+"
+  },
+  "singers": {
+   "A": "周杰倫",
+   "B": "梁心頤 Lara"
+  },
+  "source": "inline markers in LRCLIB 29479038"
+ },
+ "31709775": {
+  "markers": {
+   "Jay": "A",
+   "aMEI": "B",
+   "合": "+"
+  },
+  "singers": {
+   "A": "周杰倫",
+   "B": "張惠妹 aMEI"
+  },
+  "source": "inline markers in LRCLIB 31709775"
+ },
+ "36044864": {
+  "markers": {
+   "G": "B",
+   "Gary": "B",
+   "J": "A",
+   "Jay": "A",
+   "合": "+"
+  },
+  "singers": {
+   "A": "周杰倫",
+   "B": "楊瑞代 Gary"
+  },
+  "source": "inline markers in LRCLIB 36044864"
+ }
+}

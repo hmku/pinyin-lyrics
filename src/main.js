@@ -1,11 +1,11 @@
 import './style.css';
-import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad } from './lyrics.js';
+import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 // ---------- settings ----------
-const DEFAULTS = { mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: 26, artist: '' };
+const DEFAULTS = { singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: 26, artist: '' };
 const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('settings') || '{}') };
 const save = () => localStorage.setItem('settings', JSON.stringify(settings));
 
@@ -13,6 +13,7 @@ const save = () => localStorage.setItem('settings', JSON.stringify(settings));
 let songs = [];          // curated (songs.json) + user-saved
 let visible = [];        // filtered list in sidebar order
 let current = null;      // song object
+let parts = {};          // lrclib_id -> duet singer data (public/parts.json)
 const saved = () => JSON.parse(localStorage.getItem('savedSongs') || '[]');
 
 const displayTitle = (s) => s.title.replace(/\s+-\s+.*$/, '');
@@ -26,7 +27,8 @@ function indexSong(s) {
 }
 
 async function loadSongs() {
-  const d = await (await fetch('/songs.json')).json();
+  const [d, p] = await Promise.all([fetch('/songs.json').then((r) => r.json()), fetch('/parts.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}))]);
+  parts = p;
   const ids = new Set(d.songs.map((s) => s.lrclib_id));
   const mine = saved().filter((s) => !ids.has(s.lrclib_id)).map((s) => ({ ...s, mine: true }));
   songs = [...d.songs.filter((s) => s.lrclib_id), ...mine].map(indexSong);
@@ -87,8 +89,15 @@ function convertScript(text) {
   return text;
 }
 
-function renderLine(line) {
+function renderLine(line, segs) {
   if (!line) return '<div class="gap"></div>';
+  if (segs) {
+    return `<div class="line">${segs.map((g) => `<span class="who who-${g.who === '+' ? 'both' : g.who}">${renderSeg(g.text)}</span>`).join(' ')}</div>`;
+  }
+  return `<div class="line">${renderSeg(line)}</div>`;
+}
+
+function renderSeg(line) {
   const cells = annotate(line, settings.tone);
   const shown = Array.from(convertScript(line));
   const same = shown.length === cells.length;
@@ -102,7 +111,7 @@ function renderLine(line) {
     html += `<ruby class="t${c.tone}"><span class="hz">${esc(ch)}</span><rt>${esc(c.py)}</rt></ruby>`;
   });
   flush();
-  return `<div class="line">${html}</div>`;
+  return html;
 }
 
 function applyView() {
@@ -115,16 +124,31 @@ function applyView() {
     seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', settings[seg.dataset.setting] === b.dataset.value));
   });
   $('#toneColors').checked = settings.toneColors;
+  $('#singers').checked = settings.singers;
+  app.classList.toggle('singer-colors', settings.singers);
   $('#hoverReveal').checked = settings.hoverReveal;
 }
 
 let lastRec = null;
 function renderLyrics() {
-  if (!lastRec) return;
+  if (!lastRec || !current || lastRec.id !== current.lrclib_id) return;
   const lines = toLines(lastRec);
-  // collapse runs of blank lines
-  const out = lines.filter((l, i) => l || (i > 0 && lines[i - 1]));
-  $('#lyrics').innerHTML = out.map(renderLine).join('');
+  const part = parts[current?.lrclib_id] || (hasGenericMarkers(lines) ? GENERIC_PART : null);
+  const assigned = part ? assignSingers(lines, part) : null;
+  // drop marker-only lines, collapse runs of blank lines
+  const rows = lines.map((l, i) => ({ l, a: assigned?.[i] })).filter((r) => !r.a?.markerOnly);
+  const out = rows.filter((r, i) => r.l || (i > 0 && rows[i - 1].l));
+  $('#lyrics').innerHTML = out.map((r) => renderLine(r.l, r.a?.segs)).join('');
+  renderLegend(assigned ? part : null);
+}
+
+function renderLegend(part) {
+  const box = $('#legend');
+  $('#singerToggle').hidden = !part;
+  if (!part) { box.innerHTML = ''; return; }
+  const items = Object.entries(part.singers).map(([k, n]) => `<span class="who who-${k}"><i></i>${esc(n)}</span>`);
+  items.push('<span class="who who-both"><i></i>合 together</span>');
+  box.innerHTML = items.join('');
 }
 
 async function showSong(s, { push = true } = {}) {
@@ -138,7 +162,8 @@ async function showSong(s, { push = true } = {}) {
       ${s.spotify_uri ? `· <a href="https://open.spotify.com/track/${s.spotify_uri.split(':').pop()}" target="_blank" rel="noopener">Spotify</a>` : ''}
       ${!isSaved ? '· <button id="saveSong" class="link">★ save to my list</button>' : ''}
       ${s.mine ? '· <button id="unsaveSong" class="link">remove from my list</button>' : ''}
-    </div>`;
+    </div>
+    <div id="legend" class="legend"></div>`;
   $('#lyrics').innerHTML = '<div class="muted">Loading lyrics…</div>';
   renderList();
   $('#content').scrollTop = 0;
@@ -171,6 +196,7 @@ function rerender() { save(); applyView(); renderLyrics(); if (current) showHead
 function showHeaderOnly() {
   const h = $('#songHeader h1');
   if (h) h.innerHTML = renderLine(convertScript(displayTitle(current))).replace('class="line"', 'class="line title"');
+  // legend is re-rendered by renderLyrics
 }
 
 function bind() {
@@ -180,6 +206,7 @@ function bind() {
   }));
   $('#toneColors').addEventListener('change', (e) => { settings.toneColors = e.target.checked; rerender(); });
   $('#hoverReveal').addEventListener('change', (e) => { settings.hoverReveal = e.target.checked; rerender(); });
+  $('#singers').addEventListener('change', (e) => { settings.singers = e.target.checked; rerender(); });
   $('#smaller').onclick = () => { settings.size = Math.max(14, settings.size - 2); rerender(); };
   $('#bigger').onclick = () => { settings.size = Math.min(56, settings.size + 2); rerender(); };
   $('#prev').onclick = () => step(-1);
@@ -236,6 +263,7 @@ function bind() {
     else if (k === 't') cycle('tone');
     else if (k === 's') cycle('script');
     else if (k === 'c') { settings.toneColors = !settings.toneColors; rerender(); }
+    else if (k === 'v') { settings.singers = !settings.singers; rerender(); }
     else if (k === 'h') { settings.hoverReveal = !settings.hoverReveal; rerender(); }
     else if (k === '+' || k === '=') $('#bigger').click();
     else if (k === '-') $('#smaller').click();

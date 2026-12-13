@@ -40,10 +40,75 @@ export async function searchOnline(q) {
   return (await r.json()).filter((x) => x.plainLyrics && !x.instrumental);
 }
 
-/** Lyric lines; prefers plain lyrics, else strips LRC timestamps. */
+/** Lyric lines; prefers plain lyrics. LRC timestamps are stripped (some "plain" lyrics contain them). */
 export function toLines(rec) {
-  const text = rec.plainLyrics || (rec.syncedLyrics || '').replace(/^\s*(\[[^\]]*\])+/gm, '');
-  return text.replace(/\r/g, '').split('\n').map((l) => l.trim());
+  const text = rec.plainLyrics || rec.syncedLyrics || '';
+  return text.replace(/\r/g, '').split('\n').map((l) => l.replace(/^\s*(\[[^\]]*\])+/, '').trim());
+}
+
+// ---------- duet singers ----------
+// parts.json (keyed by LRCLIB id): { singers: {A: name, B: name}, and either
+//   markers: {"男": "A", "女": "B", "合": "+"}  -> inline markers in the lyric text ("男：…"), or
+//   lines: "AAB+-..."                          -> one code per non-empty lyric line }.
+// Codes: A/B/C = singer, "+" = together, "-" = nobody (credits etc.).
+export const GENERIC_PART = { singers: { A: '男', B: '女' }, markers: { 男: 'A', 女: 'B', 合: '+', 男女: '+', 女男: '+' } };
+
+const CREDIT = /(作詞|作词|作曲|編曲|编曲|製作|制作|監製|监制|詞|词|曲)\s*[:：]/;
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function markerRe(keys) {
+  const alt = [...keys].sort((a, b) => b.length - a.length).map(reEsc).join('|');
+  return new RegExp(`(^|\\s+)[\\(（\\[【]?\\s*(${alt})\\s*[\\)）\\]】]?\\s*[:：]\\s*`, 'g');
+}
+
+/** Does this lyric text use generic 男/女/合 markers (for songs without a parts.json entry)? */
+export function hasGenericMarkers(lines) {
+  const re = markerRe(Object.keys(GENERIC_PART.markers));
+  return lines.filter((l) => { re.lastIndex = 0; return re.test(l); }).length >= 3;
+}
+
+/**
+ * Split lines into singer segments. Returns [{segs: [{text, who}]}] aligned with `lines`
+ * (blank lines -> segs []), or null if the part data doesn't fit these lyrics.
+ */
+export function assignSingers(lines, part) {
+  if (part.lines) {
+    const nonEmpty = lines.filter(Boolean).length;
+    if (nonEmpty !== part.lines.length) return null;
+    let k = 0;
+    return lines.map((l) => ({ segs: l ? [{ text: l, who: part.lines[k++] }] : [] }));
+  }
+  const re = markerRe(Object.keys(part.markers));
+  // "(G：echo)" = another singer's backing echo inside a line; it doesn't change who sings next.
+  const alt = Object.keys(part.markers).sort((a, b) => b.length - a.length).map(reEsc).join('|');
+  const echoRe = new RegExp(`[\\(（]\\s*(${alt})\\s*[:：]\\s*([^\\)）]*)[\\)）]`, 'g');
+  let cur = '-';
+  const markerSegs = (piece, segs) => {
+    let last = 0;
+    let m;
+    re.lastIndex = 0;
+    while ((m = re.exec(piece))) {
+      const before = piece.slice(last, m.index).trim();
+      if (before) segs.push({ text: before, who: cur });
+      cur = part.markers[m[2]];
+      last = m.index + m[0].length;
+    }
+    const rest = piece.slice(last).trim();
+    if (rest) segs.push({ text: rest, who: CREDIT.test(rest) ? '-' : cur });
+  };
+  return lines.map((l) => {
+    if (!l) return { segs: [] };
+    const segs = [];
+    let last = 0;
+    let m;
+    echoRe.lastIndex = 0;
+    while ((m = echoRe.exec(l))) {
+      markerSegs(l.slice(last, m.index), segs);
+      segs.push({ text: `(${m[2].trim()})`, who: part.markers[m[1]] });
+      last = m.index + m[0].length;
+    }
+    markerSegs(l.slice(last), segs);
+    return { segs, markerOnly: segs.length === 0 };
+  });
 }
 
 const HAN = /\p{Script=Han}/u;
