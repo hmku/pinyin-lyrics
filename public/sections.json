@@ -1,1 +1,1026 @@
-{}
+{
+ "10761373": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 4,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 6,
+   "label": "Chorus"
+  },
+  {
+   "before": 14,
+   "label": "Verse 2"
+  },
+  {
+   "before": 16,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 18,
+   "label": "Chorus"
+  },
+  {
+   "before": 22,
+   "label": "Bridge"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  }
+ ],
+ "10762059": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 25,
+   "label": "Chorus"
+  },
+  {
+   "before": 33,
+   "label": "Outro"
+  }
+ ],
+ "10762111": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 4,
+   "label": "Chorus"
+  },
+  {
+   "before": 10,
+   "label": "Verse 2"
+  },
+  {
+   "before": 14,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Bridge"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Chorus"
+  }
+ ],
+ "10764383": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 10,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 24,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Bridge"
+  },
+  {
+   "before": 39,
+   "label": "Chorus"
+  },
+  {
+   "before": 44,
+   "label": "Outro"
+  }
+ ],
+ "10765439": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 23,
+   "label": "Verse 2"
+  },
+  {
+   "before": 27,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 31,
+   "label": "Chorus"
+  },
+  {
+   "before": 41,
+   "label": "Bridge"
+  },
+  {
+   "before": 44,
+   "label": "Chorus"
+  }
+ ],
+ "15110330": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 6,
+   "label": "Verse 2"
+  },
+  {
+   "before": 13,
+   "label": "Chorus"
+  },
+  {
+   "before": 22,
+   "label": "Verse 3"
+  },
+  {
+   "before": 29,
+   "label": "Chorus"
+  },
+  {
+   "before": 38,
+   "label": "Chorus"
+  }
+ ],
+ "15393902": [
+  {
+   "before": 1,
+   "label": "Verse 1"
+  },
+  {
+   "before": 7,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 11,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 22,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Chorus"
+  },
+  {
+   "before": 34,
+   "label": "Outro"
+  },
+  {
+   "before": 37,
+   "label": "Chorus"
+  }
+ ],
+ "17170471": [
+  {
+   "before": 0,
+   "label": "Intro"
+  },
+  {
+   "before": 2,
+   "label": "Verse 1"
+  },
+  {
+   "before": 4,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Verse 2"
+  },
+  {
+   "before": 14,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 18,
+   "label": "Chorus"
+  },
+  {
+   "before": 22,
+   "label": "Chorus"
+  }
+ ],
+ "18434": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  }
+ ],
+ "19119115": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 19,
+   "label": "Chorus"
+  },
+  {
+   "before": 27,
+   "label": "Verse 2"
+  },
+  {
+   "before": 38,
+   "label": "Chorus"
+  }
+ ],
+ "20546108": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 5,
+   "label": "Chorus"
+  },
+  {
+   "before": 14,
+   "label": "Verse 2"
+  },
+  {
+   "before": 18,
+   "label": "Chorus"
+  }
+ ],
+ "22847151": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 11,
+   "label": "Chorus"
+  },
+  {
+   "before": 19,
+   "label": "Verse 2"
+  },
+  {
+   "before": 27,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Chorus"
+  },
+  {
+   "before": 38,
+   "label": "Chorus"
+  }
+ ],
+ "25122355": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 11,
+   "label": "Chorus"
+  },
+  {
+   "before": 15,
+   "label": "Verse 2"
+  },
+  {
+   "before": 22,
+   "label": "Chorus"
+  },
+  {
+   "before": 26,
+   "label": "Bridge"
+  },
+  {
+   "before": 30,
+   "label": "Chorus"
+  }
+ ],
+ "2545666": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 10,
+   "label": "Chorus"
+  },
+  {
+   "before": 18,
+   "label": "Verse 2"
+  },
+  {
+   "before": 28,
+   "label": "Chorus"
+  },
+  {
+   "before": 36,
+   "label": "Chorus"
+  }
+ ],
+ "31483986": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 17,
+   "label": "Verse 2"
+  },
+  {
+   "before": 25,
+   "label": "Chorus"
+  },
+  {
+   "before": 33,
+   "label": "Chorus"
+  }
+ ],
+ "36741366": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Verse 2"
+  },
+  {
+   "before": 24,
+   "label": "Bridge"
+  },
+  {
+   "before": 29,
+   "label": "Chorus"
+  }
+ ],
+ "3935375": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 4,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 6,
+   "label": "Chorus"
+  },
+  {
+   "before": 10,
+   "label": "Verse 2"
+  },
+  {
+   "before": 14,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Bridge"
+  },
+  {
+   "before": 22,
+   "label": "Chorus"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  }
+ ],
+ "4032356": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 6,
+   "label": "Chorus"
+  },
+  {
+   "before": 10,
+   "label": "Verse 2"
+  },
+  {
+   "before": 16,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  }
+ ],
+ "4107673": [
+  {
+   "before": 0,
+   "label": "Verse"
+  },
+  {
+   "before": 4,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 6,
+   "label": "Chorus"
+  },
+  {
+   "before": 14,
+   "label": "Bridge"
+  },
+  {
+   "before": 18,
+   "label": "Chorus"
+  },
+  {
+   "before": 26,
+   "label": "Outro"
+  }
+ ],
+ "41655186": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  },
+  {
+   "before": 32,
+   "label": "Chorus"
+  }
+ ],
+ "5216341": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 14,
+   "label": "Chorus"
+  },
+  {
+   "before": 22,
+   "label": "Verse 2"
+  },
+  {
+   "before": 29,
+   "label": "Chorus"
+  },
+  {
+   "before": 37,
+   "label": "Verse 3"
+  }
+ ],
+ "6694610": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 4,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 7,
+   "label": "Chorus"
+  },
+  {
+   "before": 15,
+   "label": "Verse 2"
+  },
+  {
+   "before": 19,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 22,
+   "label": "Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Chorus"
+  },
+  {
+   "before": 38,
+   "label": "Outro"
+  }
+ ],
+ "6716459": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  }
+ ],
+ "6754882": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 9,
+   "label": "Chorus"
+  },
+  {
+   "before": 18,
+   "label": "Verse 2"
+  },
+  {
+   "before": 27,
+   "label": "Chorus"
+  },
+  {
+   "before": 32,
+   "label": "Bridge"
+  },
+  {
+   "before": 38,
+   "label": "Chorus"
+  }
+ ],
+ "6759056": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 24,
+   "label": "Bridge"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  }
+ ],
+ "7655933": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 6,
+   "label": "Chorus"
+  },
+  {
+   "before": 14,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 28,
+   "label": "Chorus"
+  }
+ ],
+ "7920172": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Verse 2"
+  },
+  {
+   "before": 16,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  }
+ ],
+ "7922156": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 7,
+   "label": "Chorus"
+  },
+  {
+   "before": 11,
+   "label": "Verse 2"
+  },
+  {
+   "before": 19,
+   "label": "Chorus"
+  },
+  {
+   "before": 23,
+   "label": "Bridge"
+  },
+  {
+   "before": 26,
+   "label": "Chorus"
+  }
+ ],
+ "7976702": [
+  {
+   "before": 0,
+   "label": "Verse"
+  },
+  {
+   "before": 6,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 25,
+   "label": "Chorus"
+  }
+ ],
+ "8168801": [
+  {
+   "before": 0,
+   "label": "Verse"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 21,
+   "label": "Bridge"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  },
+  {
+   "before": 36,
+   "label": "Chorus"
+  }
+ ],
+ "8334387": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 7,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 24,
+   "label": "Verse 2"
+  },
+  {
+   "before": 27,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 32,
+   "label": "Chorus"
+  },
+  {
+   "before": 46,
+   "label": "Chorus"
+  }
+ ],
+ "8342575": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 24,
+   "label": "Verse 2"
+  },
+  {
+   "before": 28,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 32,
+   "label": "Chorus"
+  }
+ ],
+ "8584335": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Verse 2"
+  },
+  {
+   "before": 28,
+   "label": "Chorus"
+  },
+  {
+   "before": 40,
+   "label": "Chorus"
+  },
+  {
+   "before": 52,
+   "label": "Outro"
+  }
+ ],
+ "8708651": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 12,
+   "label": "Verse 2"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 24,
+   "label": "Outro"
+  }
+ ],
+ "9031682": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 15,
+   "label": "Verse 2"
+  },
+  {
+   "before": 23,
+   "label": "Chorus"
+  },
+  {
+   "before": 30,
+   "label": "Outro"
+  }
+ ],
+ "9099265": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 8,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  }
+ ],
+ "9181900": [
+  {
+   "before": 1,
+   "label": "Verse"
+  },
+  {
+   "before": 7,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 9,
+   "label": "Chorus"
+  },
+  {
+   "before": 17,
+   "label": "Pre-Chorus"
+  },
+  {
+   "before": 19,
+   "label": "Chorus"
+  }
+ ],
+ "9294295": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 16,
+   "label": "Verse 2"
+  },
+  {
+   "before": 24,
+   "label": "Chorus"
+  },
+  {
+   "before": 28,
+   "label": "Verse 3"
+  },
+  {
+   "before": 35,
+   "label": "Chorus"
+  }
+ ],
+ "9697399": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 6,
+   "label": "Verse 2"
+  },
+  {
+   "before": 12,
+   "label": "Chorus"
+  },
+  {
+   "before": 20,
+   "label": "Chorus"
+  },
+  {
+   "before": 28,
+   "label": "Outro"
+  }
+ ],
+ "9909633": [
+  {
+   "before": 0,
+   "label": "Verse 1"
+  },
+  {
+   "before": 5,
+   "label": "Chorus"
+  },
+  {
+   "before": 11,
+   "label": "Verse 2"
+  },
+  {
+   "before": 17,
+   "label": "Chorus"
+  },
+  {
+   "before": 23,
+   "label": "Chorus"
+  }
+ ]
+}
