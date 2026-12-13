@@ -6,7 +6,7 @@ description: Add songs or a whole Spotify playlist to the pinyin-lyrics site - f
 # Add songs (and duet singer parts)
 
 Network (all on the Default cloud environment): `open.spotify.com`, `lrclib.net`; duet labels: `music.163.com`,
-`www.kkbox.com`, `y.qq.com`/`c.y.qq.com`; chords: `www.ultimate-guitar.com`, `tabs.ultimate-guitar.com`, `www.91pu.com.tw`.
+`www.kkbox.com`, `y.qq.com`/`c.y.qq.com`; chords: `www.ultimate-guitar.com`, `tabs.ultimate-guitar.com` (`www.91pu.com.tw` is allowed but unusable: scrambled sheets).
 `mojim.com` is allowed but unreachable from cloud egress; `genius.com` is refused by the environment service.
 
 ## 1. Track list from Spotify
