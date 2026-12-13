@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "resolve": "python3 scripts/resolve_lrclib.py scripts/playlist_tpop.json"
+    "resolve": "python3 scripts/resolve_lrclib.py scripts/playlist_tpop.json scripts/playlist_hku24.json"
   },
   "repository": {
     "type": "git",

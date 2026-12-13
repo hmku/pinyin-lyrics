@@ -2,7 +2,7 @@
 
 Static web app for reading Chinese pop lyrics (mostly Jay Chou 周杰倫) with pinyin above every character.
 
-- **Song list**: `public/songs.json`, 86 songs from the Spotify playlist "tpop". Each song is matched to an
+- **Song list**: `public/songs.json`, 118 songs from the Spotify playlists "tpop" and "hku playlist #24" (deduplicated). Each song is matched to an
   [LRCLIB](https://lrclib.net) entry (`lrclib_id`).
 - **Lyrics are not stored in this repo.** Your browser fetches them from LRCLIB's public API at runtime and caches
   them in localStorage.
@@ -28,7 +28,7 @@ npm run build      # -> dist/
 
 ## Add songs to the built-in list
 Add tracks to a playlist JSON (`{"name", "tracks": [{"title", "artist", "duration", "spotify_uri"}]}`), then
-`python3 scripts/resolve_lrclib.py scripts/playlist_tpop.json scripts/<new>.json`. Existing matches are kept;
+`python3 scripts/resolve_lrclib.py scripts/playlist_tpop.json scripts/playlist_hku24.json scripts/<new>.json` (or `npm run resolve`). Existing matches are kept;
 to fix a wrong match, edit its `lrclib_id` in `public/songs.json`.
 
 Pinyin is automatic and can be wrong for some polyphonic characters (e.g. 地 as *de* vs *dì*).
