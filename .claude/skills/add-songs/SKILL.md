@@ -56,7 +56,10 @@ Check in the browser: legend appears, no marker text (`男：`) left in the lyri
    matching artist, most votes.
 2. `python3 scripts/chords.py <lrclib_id> --ug <tab_url> --dry-run --show` — review coverage (≥0.6), match, and that
    chords sit on sensible characters; then run without `--dry-run`. Sheets in Chinese or romanized pinyin both work
-   (both sides are aligned as toneless pinyin syllables).
+   (both sides are aligned as toneless pinyin syllables). The parser already handles, so no per-song wrapper is
+   needed: untagged chord lines ("Em7  Cadd9  G"), joined pinyin ("duīqì"), tab staves in any tuning (Eb|, e|),
+   a Chinese + pinyin row per line (either order), and sheets that write the song twice (trad + simp, or Chinese +
+   pinyin: only the chorded/first copy is aligned). After changing `chords.py`, run `python3 scripts/test_chords.py`.
 3. Fallback: www.91pu.com.tw → save chords-over-lyrics text in the scratchpad (never the repo) →
    `scripts/chords.py <id> --file <txt> --source-note <url>`. Nothing usable → no file (never invent chords).
    The app shows chords only when `public/chords/<id>.json` exists (stores chord names + char positions, no lyrics).

@@ -28,7 +28,6 @@ import subprocess
 import sys
 import time
 import unicodedata
-import urllib.request
 from pathlib import Path
 
 from opencc import OpenCC
@@ -43,6 +42,9 @@ t2s = OpenCC("t2s").convert
 HAN = re.compile(r"[㐀-鿿豈-﫿]")
 CHORD = re.compile(r"^[A-G][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*(sus\d*|add\d+|maj\d*|M\d*|[#b]\d+|\(\w+\))*(/[A-G][#b]?)?$")
 SECTION = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+# guitar-tab staff lines in any tuning ("e|--0--", "Eb|-3-", "D#|", "|---2---|")
+TAB_LINE = re.compile(r"^\s*([A-Ga-g][#b]?\s?\|.*--.*|[eBGDAE][#b]?\|.*|\|?[-\d|hpbrsx/\\~()*. ]*-{4,}[-\d|hpbrsx/\\~()*. ]*)$")
+COPY_HEADER = re.compile(r"\b(simplified|traditional|pinyin|chinese|lyrics below|scroll down)\b", re.I)
 
 
 def width(ch: str) -> int:
@@ -88,37 +90,82 @@ def latin_base(ch: str) -> str:
     return "v" if d[0] in "uU" and "\u0308" in d else d[0]
 
 
-def tokens_of_text(text: str) -> list[tuple[str, int, int]]:
-    """(token, start_col, end_col) using display columns (CJK = 2)."""
-    toks: list[tuple[str, int, int]] = []
-    col = 0
-    word, wstart = "", 0
+def _syllables() -> frozenset[str]:
+    from pypinyin.pinyin_dict import pinyin_dict
+    out = set()
+    for v in pinyin_dict.values():
+        for p in v.split(","):
+            b = "".join(latin_base(c) for c in unicodedata.normalize("NFC", p))
+            if b.isascii() and b.isalpha():
+                out.add(b)
+    return frozenset(out - {"n", "m", "ng", "hm", "hng"})  # interjection-only readings: would split "no" -> n|o
+
+
+SYLLABLES = _syllables()
+
+
+def split_pinyin(word: str) -> list[str]:
+    """Joined pinyin -> syllables ("duiqi" -> dui|qi, "xiangni" -> xiang|ni): longest-match first, with
+    backtracking so the whole word is covered. Words that don't segment (English "baby") stay whole, and so do
+    words needing a one-letter syllable (a/e/o), which in sheets are mostly ad-libs ("woo", "ooh"), not pinyin."""
+    if len(word) <= 6 and word in SYLLABLES:
+        return [word]
+    memo: dict[int, list[str] | None] = {}
+
+    def go(i: int) -> list[str] | None:
+        if i == len(word):
+            return []
+        if i not in memo:
+            memo[i] = None
+            for j in range(min(len(word), i + 6), i, -1):
+                if j - i > 1 and word[i:j] in SYLLABLES and (rest := go(j)) is not None:
+                    memo[i] = [word[i:j]] + rest
+                    break
+        return memo[i]
+
+    return go(0) or [word]
+
+
+def tokenize(text: str) -> list[tuple[str, int, int, int]]:
+    """Toneless pinyin syllables of a line: (syllable, char_index, start_col, end_col).
+    Han chars -> pypinyin (via simplified); Latin words (tone marks stripped by latin_base) -> split_pinyin.
+    Columns are display columns (CJK = 2), used to put chord-line columns over sheet lyrics."""
+    toks: list[tuple[str, int, int, int]] = []
     simp = t2s(text)
-    py = lazy_pinyin(simp, style=Style.NORMAL, errors=lambda x: [None] * len(x))
-    # lazy_pinyin returns one item per Han char and groups non-Han runs; rebuild per-char mapping
-    han_py = iter([p for p in lazy_pinyin([c for c in simp if HAN.match(c)], style=Style.NORMAL)])
+    han_py = iter(lazy_pinyin([c for c in simp if HAN.match(c)], style=Style.NORMAL))
+    word: list[tuple[str, int, int]] = []  # (base letter, char index, col)
+    col = 0
 
-    def flush() -> None:
-        nonlocal word
-        if word:
-            toks.append((word.lower(), wstart, col))
-            word = ""
+    def flush(end_col: int) -> None:
+        if not word:
+            return
+        w = "".join(b for b, _, _ in word).lower()
+        off = 0
+        for k, syl in enumerate(pieces := split_pinyin(w)):
+            _, ci, c0 = word[off]
+            off += len(syl)
+            toks.append((syl, ci, c0, word[off][2] if k < len(pieces) - 1 else end_col))
+        word.clear()
 
-    for ch in text:
+    for i, ch in enumerate(text):
+        if unicodedata.combining(ch):  # decomposed tone mark: part of the current letter, zero width
+            continue
         w = width(ch)
         if HAN.match(ch):
-            flush()
-            toks.append((next(han_py), col, col + w))
+            flush(col)
+            toks.append((next(han_py), i, col, col + w))
         elif (base := latin_base(ch)):
-            if not word:
-                wstart = col
-            word += base
+            word.append((base, i, col))
         else:
-            flush()
+            flush(col)
         col += w
-    flush()
-    del py
+    flush(col)
     return toks
+
+
+def tokens_of_text(text: str) -> list[tuple[str, int, int]]:
+    """(token, start_col, end_col) using display columns (CJK = 2)."""
+    return [(t, c0, c1) for t, _, c0, c1 in tokenize(text)]
 
 
 def clean_label(x: str) -> str:
@@ -126,27 +173,98 @@ def clean_label(x: str) -> str:
     return x[:1].upper() + x[1:] if x else x
 
 
-def is_other_script_copy(rows: list, text: str) -> bool:
-    """A chord-less line right after a chorded lyric row that is the same lyric in the other script
-    (pinyin under Chinese, or Chinese under pinyin) with a similar syllable count."""
-    if not rows or rows[-1][0] != "lyric" or not rows[-1][2]:
+def same_lyric_other_script(r1: tuple, r2: tuple) -> bool:
+    """Two lyric rows that are the same line in different scripts (Chinese vs pinyin): similar syllables."""
+    t1, t2 = r1[1], r2[1]
+    if bool(HAN.search(t1)) == bool(HAN.search(t2)) or (r1[2] and r2[2]):  # both chorded: two different lines
         return False
-    prev = rows[-1][1]
-    if bool(HAN.search(prev)) == bool(HAN.search(text)):
+    a, b = [t for t, *_ in tokenize(t1)], [t for t, *_ in tokenize(t2)]
+    if not a or not b:
         return False
-    n1, n2 = len(tokens_of_text(prev)), len(tokens_of_text(text))
-    return n1 > 0 and abs(n1 - n2) <= max(2, 0.3 * n1)
+    if difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.5:
+        return True
+    # unusual romanization: fall back to a similar syllable count when one of the two rows carries the chords
+    return bool(r1[2] or r2[2]) and abs(len(a) - len(b)) <= max(2, 0.3 * max(len(a), len(b)))
+
+
+def drop_other_script_copies(rows: list) -> list:
+    """Sheets that print a Chinese row AND a pinyin row for each line (either order, chords above either):
+    keep one — the row the chords were written above; if neither has chords, the Chinese row."""
+    out: list = []
+    for r in rows:
+        prev = out[-1] if out else None
+        if r[0] == "lyric" and prev and prev[0] == "lyric" and same_lyric_other_script(prev, r):
+            if r[2] and not prev[2] or (not r[2] and not prev[2] and HAN.search(r[1])):
+                out[-1] = r  # the new row carries the chords (or is the Chinese one): replace
+            continue
+        out.append(r)
+    return out
+
+
+def chord_count(rows: list) -> int:
+    return sum(len(r[2]) for r in rows if r[0] == "lyric") + sum(len(r[2].split()) for r in rows if r[0] == "inter")
+
+
+def drop_repeated_copy(rows: list, n_target: int) -> list:
+    """Sheets that write the whole song twice (traditional + simplified, or Chinese + pinyin) while the
+    target lyrics have it once: keep only the copy that carries chords (more chords; tie -> the first)."""
+    lyr = [(ri, [t for t, *_ in tokenize(r[1])]) for ri, r in enumerate(rows) if r[0] == "lyric"]
+    toks = [t for _, ts in lyr for t in ts]
+    n = len(toks)
+    if not n_target or n < 1.5 * n_target:
+        return rows
+    best, cut, acc = 0.0, None, 0
+    for ri, ts in lyr:
+        if 0.35 * n <= acc <= 0.65 * n:
+            ratio = difflib.SequenceMatcher(None, toks[:acc], toks[acc:], autojunk=False).ratio()
+            if ratio > best:
+                best, cut = ratio, ri
+        acc += len(ts)
+    if cut is None or best < 0.7:
+        return rows
+    # start the 2nd copy at the section header(s) right before its first lyric row
+    while cut > 0 and rows[cut - 1][0] == "section":
+        cut -= 1
+    first, second = rows[:cut], rows[cut:]
+    return second if chord_count(second) > chord_count(first) else first
+
+
+def plain_chord_line(line: str) -> str | None:
+    """'Em7   Cadd9  G  (x2)' (chords without [ch] tags) -> the same line with [ch] tags; None if not a chord line."""
+    if "[ch]" in line or HAN.search(line) or not line.strip():
+        return None
+    out, pos, n = "", 0, 0
+    for m in re.finditer(r"[^\s|()\-]+", line):
+        tok = m.group(0)
+        if re.fullmatch(r"[x×]\d+|\d+[x×]|/|\.+|%", tok, re.I):
+            continue
+        if not CHORD.match(tok):
+            return None
+        out += line[pos:m.start()] + f"[ch]{tok}[/ch]"
+        pos, n = m.end(), n + 1
+    return out + line[pos:] if n else None
 
 
 def parse_sheet(content: str):
     """-> list of rows: ("lyric", text, [(col, chord)]) | ("inter", label, "chords") | ("section", label)"""
     rows = []
     label = ""
-    raw = content.replace("\r", "").split("\n")
+    raw = unicodedata.normalize("NFC", content).replace("\r", "").split("\n")
+
+    def get(k: int) -> str:
+        if k >= len(raw):
+            return ""
+        x = raw[k].replace("[tab]", "").replace("[/tab]", "")
+        return x if TAB_LINE.match(x) else plain_chord_line(x) or x
+
+    def skip(x: str) -> bool:  # tab staff lines, chord-fingering lines ("[ch]Am[/ch] x02210", "Em - 022000 or 779987")
+        return bool(TAB_LINE.match(x) or re.search(r"\[/ch\]\s*[-:=]?\s*[x\d]{6}\s*$", x)
+                    or (not HAN.search(x) and re.search(r"(^|\s)[x\d]{6}(\s|$)", re.sub(r"\[/?\w+\]", " ", x))))
+
     i = 0
     while i < len(raw):
-        line = raw[i].replace("[tab]", "").replace("[/tab]", "")
-        if re.match(r"^\s*[eBGDAE]\|", line) or re.search(r"\[/ch\]\s*[-:=]?\s*[x\d]{6}\s*$", line):
+        line = get(i)
+        if skip(line):
             i += 1
             continue
         m = SECTION.match(line)
@@ -157,7 +275,7 @@ def parse_sheet(content: str):
             continue
         plain = re.sub(r"\[/?ch\]", "", line)
         is_chord_line = "[ch]" in line and not HAN.search(re.sub(r"\[ch\].*?\[/ch\]", "", line)) and \
-            len(re.sub(r"\[ch\].*?\[/ch\]|[\s|/()x\d.-]", "", line)) == 0
+            len(re.sub(r"\[ch\].*?\[/ch\]|\bor\b|[\s|/()x\d.-]", "", line)) == 0
         if is_chord_line:
             chords, col, pos = [], 0, 0
             for mm in re.finditer(r"\[ch\](.*?)\[/ch\]", line):
@@ -165,8 +283,9 @@ def parse_sheet(content: str):
                 chords.append((col, mm.group(1)))
                 col += len(mm.group(1))
                 pos = mm.end()
-            nxt = raw[i + 1].replace("[tab]", "").replace("[/tab]", "") if i + 1 < len(raw) else ""
-            if nxt.strip() and "[ch]" not in nxt and not SECTION.match(nxt) and not re.match(r"^\s*[eBGDAE]\|", nxt):
+            nxt = get(i + 1)
+            if nxt.strip() and "[ch]" not in nxt and not SECTION.match(nxt) and not skip(nxt) \
+                    and not COPY_HEADER.search(nxt):
                 rows.append(("lyric", nxt, chords))
                 i += 2
             else:
@@ -181,30 +300,27 @@ def parse_sheet(content: str):
                 pos = mm.end()
             text += line[pos:]
             rows.append(("lyric", text, chords))
-        elif plain.strip() and (HAN.search(plain) or re.search(r"[a-zA-Z]{2,}", plain)) and not re.search(r"capo|tuning|key:", plain, re.I):
-            if not is_other_script_copy(rows, plain):
-                rows.append(("lyric", plain, []))
+        elif plain.strip() and (HAN.search(plain) or re.search(r"[a-zA-Z]{2,}", plain)) \
+                and not re.search(r"capo|tuning|key:", plain, re.I) \
+                and not (not HAN.search(plain) and COPY_HEADER.search(plain)):
+            rows.append(("lyric", plain, []))
         i += 1
-    return rows
+    return drop_other_script_copies(rows)
 
 
-def build(lrclib_id: int, content: str, meta: dict) -> dict:
-    target = lines_of(fetch(lrclib_id))
-    # target tokens: (syllable, line_idx, char_idx)
-    tt: list[tuple[str, int, int]] = []
-    for li, l in enumerate(target):
-        simp = t2s(l)
-        hp = iter(lazy_pinyin([c for c in simp if HAN.match(c)], style=Style.NORMAL))
-        for m in re.finditer(r"[㐀-鿿豈-﫿]|[A-Za-z]+", l):
-            tt.append((next(hp) if HAN.match(m.group(0)) else m.group(0).lower(), li, m.start()))
-    rows = parse_sheet(content)
+def build(lrclib_id: int, content: str, meta: dict, target: list[str] | None = None):
+    """-> (chord data, target lines). `target` (LRCLIB lines) is fetched when not given (tests pass it)."""
+    if target is None:
+        target = lines_of(fetch(lrclib_id))
+    # target tokens: (syllable, line_idx, char_idx) - same tokenizer as the sheet side
+    tt = [(t, li, ci) for li, l in enumerate(target) for t, ci, _, _ in tokenize(l)]
+    rows = drop_repeated_copy(parse_sheet(content), len(tt))
     st: list[tuple[str, int]] = []  # (syllable, row index)
     chord_at: dict[int, list[str]] = {}  # sheet token index -> chords
     for ri, r in enumerate(rows):
         if r[0] != "lyric":
             continue
         toks = tokens_of_text(r[1])
-        # pinyin sheets: split joined syllables like "re-so" handled by tokenizer; tokens are words
         base = len(st)
         st += [(t, ri) for t, _, _ in toks]
         for col, ch in r[2]:
