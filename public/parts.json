@@ -1,4 +1,28 @@
 {
+ "10764383": {
+  "lines": "AAAAAAAAAAAAAAAABBBBBBBBBBA++++++++++++ABA++BBBB",
+  "singers": {
+   "A": "方大同 Khalil Fong",
+   "B": "張靚穎 Jane Zhang"
+  },
+  "source": "QQ Music lyric songmid 0042u0nL2KR83G (https://y.qq.com/n/ryqq/songDetail/0042u0nL2KR83G; 男/女/合 labels; echo lines mixing singers → +)"
+ },
+ "10767687": {
+  "lines": "AAABBBAABBAAB++AAABBBAABBAAB++",
+  "singers": {
+   "A": "周興哲 Eric Chou",
+   "B": "許瑋甯"
+  },
+  "source": "https://music.163.com/song?id=523251340 (NetEase lyric, 男/女/合 labels; mixed lines → +)"
+ },
+ "16731": {
+  "lines": "AAAAAABBBBAAAABBAABABBAABBA+",
+  "singers": {
+   "A": "周杰倫",
+   "B": "費玉清"
+  },
+  "source": "https://music.163.com/song?id=185880 (NetEase lyric, 周/費/合 labels)"
+ },
  "17170471": {
   "markers": {
    "合": "+",
@@ -27,6 +51,14 @@
   },
   "source": "inline markers in LRCLIB 29479038"
  },
+ "31483986": {
+  "lines": "BBBBAAAABBAABBAA+BBBBAAAABBAABBAABBAABBAA+",
+  "singers": {
+   "A": "楊宗緯 Aska Yang",
+   "B": "張碧晨 Zhang Bichen"
+  },
+  "source": "https://music.163.com/song?id=452601484 (NetEase lyric, 男/女/合 labels)"
+ },
  "31709775": {
   "markers": {
    "Jay": "A",
@@ -52,5 +84,21 @@
    "B": "楊瑞代 Gary"
   },
   "source": "inline markers in LRCLIB 36044864"
+ },
+ "5646464": {
+  "lines": "BBAAAABB++++++++BBAAAABB++++++++AA+AA++",
+  "singers": {
+   "A": "溫嵐 Landy Wen",
+   "B": "周杰倫"
+  },
+  "source": "QQ Music lyric songmid 003oF0Pc0ahSx4 (https://y.qq.com/n/ryqq/songDetail/003oF0Pc0ahSx4; 男/女/合 labels; lines mixing both singers → +)"
+ },
+ "5657610": {
+  "lines": "AAAAAAAAAAAAAAAAAAAABBBBBBBB++++AAB+",
+  "singers": {
+   "A": "周杰倫",
+   "B": "阿信 Ashin"
+  },
+  "source": "https://music.163.com/song?id=1391274164 (NetEase lyric, 周杰倫/阿信/合唱 labels)"
  }
 }

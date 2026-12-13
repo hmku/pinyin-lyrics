@@ -42,8 +42,10 @@ For each duet, in order of preference:
    `python3 scripts/singer_parts.py <lrclib_id> --src-file <file> --map 男=A 女=B 合=+ --singers A=… B=… --source-note <url> --dry-run`,
    review the table (no `?` left; fix by hand with `--codes`), run again without `--dry-run`. This writes
    `"lines": "AAB+-..."` (one code per non-empty lyric line of that LRCLIB entry).
-   Reachable sources: NetEase (`music.163.com/api/search/get?s=<q>&type=1`, then `/api/song/lyric?id=<id>&lv=1`),
-   KKBOX song pages, QQ Music lyric API (Referer `https://y.qq.com/`).
+   Reachable sources that worked (2026-12): NetEase (`music.163.com/api/search/get?s=<q>&type=1`, then
+   `/api/song/lyric?id=<id>&lv=1`) and QQ Music (search via `c.y.qq.com`, lyric API with Referer `https://y.qq.com/`;
+   `u.y.qq.com` is blocked). KKBOX pages sit behind an AWS WAF JS check (curl fails). Use the ORIGINAL recording's
+   lyrics, never a live cover by other singers. Lines where both singers alternate within the line are coded `+`.
 3. If no source is reachable, do NOT guess: list the song in `docs/TODO.md` under "Duets missing singer parts".
 Codes: `A`,`B`,`C` singers, `+` together, `-` nobody/credits.
 Check in the browser: legend appears, no marker text (`男：`) left in the lyrics, colours look right.
