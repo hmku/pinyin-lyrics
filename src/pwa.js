@@ -80,6 +80,17 @@ export function initPwa(getSongs) {
   };
   idle();
 
+  // First visit: the page's own requests went out before the service worker existed, so cache the
+  // chords of the songs already read (their lyrics are in localStorage) once it takes control.
+  if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      const ids = new Set(getSongs().filter(hasLyrics).slice(0, 20).map((s) => s.lrclib_id));
+      const m = /#\/song\/(\d+)/.exec(location.hash);
+      if (m) ids.add(Number(m[1]));
+      ids.forEach(cacheChords);
+    }, { once: true });
+  }
+
   // ---- install ----
   const install = $('#installBtn');
   const offer = () => { install.hidden = !deferred || standalone(); };
