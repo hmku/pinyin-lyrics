@@ -1033,6 +1033,54 @@
    "synced": true
   },
   {
+   "title": "愛你但說不出口",
+   "artist": "Karencici",
+   "duration": 179,
+   "spotify_uri": "spotify:track:5CCV2xxYnI7b1wFkP1gElh",
+   "playlist": "tpop",
+   "lrclib_id": 28369674,
+   "lrclib_title": "Hard to say",
+   "lrclib_artist": "Karencici",
+   "album": "愛你但說不出口",
+   "synced": true
+  },
+  {
+   "title": "致你",
+   "artist": "Yihuik苡慧",
+   "duration": 271,
+   "spotify_uri": "spotify:track:1BH8aQSiigtTbbqms4XpwR",
+   "playlist": "tpop",
+   "lrclib_id": 41216186,
+   "lrclib_title": "致你",
+   "lrclib_artist": "yihuik苡慧",
+   "album": "抖音 2022-2024年",
+   "synced": true
+  },
+  {
+   "title": "浪漫手機",
+   "artist": "Jay Chou",
+   "duration": 240,
+   "spotify_uri": "spotify:track:1yLMAXDPaiAc99lz1m6KCJ",
+   "playlist": "tpop",
+   "lrclib_id": 5708363,
+   "lrclib_title": "浪漫手機",
+   "lrclib_artist": "Jay Chou",
+   "album": "11月的蕭邦",
+   "synced": true
+  },
+  {
+   "title": "斷了的弦",
+   "artist": "Jay Chou",
+   "duration": 297,
+   "spotify_uri": "spotify:track:6ua4mNb8k1AyJBTpyhB4PD",
+   "playlist": "tpop",
+   "lrclib_id": 10909348,
+   "lrclib_title": "斷了的弦",
+   "lrclib_artist": "Jay Chou",
+   "album": "尋找周杰倫EP",
+   "synced": true
+  },
+  {
    "title": "雨下一整晚",
    "artist": "Jay Chou",
    "duration": 254,
@@ -1414,6 +1462,18 @@
    "lrclib_title": "烂片剧情",
    "lrclib_artist": "LBI利比",
    "album": "烂片剧情",
+   "synced": true
+  },
+  {
+   "title": "雨愛",
+   "artist": "Rainie Yang",
+   "duration": 261,
+   "spotify_uri": "spotify:track:553GNiNqcudWfsF55RBDqz",
+   "playlist": "hku playlist #24",
+   "lrclib_id": 24713133,
+   "lrclib_title": "雨愛",
+   "lrclib_artist": "Rainie Yang",
+   "album": "Rainie & Love?",
    "synced": true
   }
  ]

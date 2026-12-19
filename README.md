@@ -2,7 +2,7 @@
 
 Static web app for reading Chinese pop lyrics (mostly Jay Chou 周杰倫) with pinyin above every character.
 
-- **Song list**: `public/songs.json`, 118 songs from the Spotify playlists "tpop" and "hku playlist #24" (deduplicated). Each song is matched to an
+- **Song list**: `public/songs.json`, 123 songs from the Spotify playlists "tpop" and "hku playlist #24" (deduplicated). Each song is matched to an
   [LRCLIB](https://lrclib.net) entry (`lrclib_id`).
 - **Lyrics are not stored in this repo.** Your browser fetches them from LRCLIB's public API at runtime and caches
   them in localStorage.
