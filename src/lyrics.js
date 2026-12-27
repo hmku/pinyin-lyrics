@@ -179,7 +179,7 @@ async function claudeTranslation(id) {
   const key = CLAUDE_PREFIX + id;
   const cached = localStorage.getItem(key);
   if (cached) return JSON.parse(cached);
-  const r = await fetch(`/api/translate?id=${id}`, { signal: AbortSignal.timeout(60000) });
+  const r = await fetch(`/api/translate?id=${id}`, { signal: AbortSignal.timeout?.(60000) });
   if (!r.ok) throw new Error(`api/translate ${r.status}`);
   const d = await r.json();
   try { localStorage.setItem(key, JSON.stringify(d)); } catch { /* quota: ignore */ }

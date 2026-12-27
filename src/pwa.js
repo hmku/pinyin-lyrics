@@ -31,6 +31,27 @@ async function cacheChords(id) {
   try { await (await caches.open('chords')).put(url, r); } catch { /* Cache API unavailable: ignore */ }
 }
 
+/** A new deploy's service worker takes over right away, but the open page keeps running the old code until it
+ *  reloads. Reload by itself: at once just after opening, otherwise when the app next goes to the background
+ *  (never while someone is reading). Resuming the app checks for a new deploy (iOS doesn't do that itself). */
+function autoUpdate() {
+  if (!('serviceWorker' in navigator)) return;
+  let hadController = !!navigator.serviceWorker.controller; // false = first visit: nothing old to replace
+  let shownAt = Date.now();
+  let pending = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    if (document.hidden || Date.now() - shownAt < 8000) location.reload();
+    else pending = true;
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (pending) location.reload(); return; }
+    shownAt = Date.now();
+    navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => { /* offline */ });
+  });
+}
+autoUpdate();
+
 // beforeinstallprompt can fire before initPwa runs (songs load first): capture it at import time.
 let deferred = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; });

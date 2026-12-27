@@ -45,6 +45,7 @@ matching to LRCLIB, verifying matches, **duet singer colouring** (mandatory for 
 - `docs/TODO.md` — open data work (duets missing singer parts, chords to verify, songs without chords).
 
 ## PWA / service worker
+- Updates: `skipWaiting` alone leaves the open page on the OLD code until the next launch (users saw old features after a deploy). `autoUpdate()` in `src/pwa.js` reloads once a new worker takes over (just after opening, else when backgrounded) and checks for a deploy on resume.
 - Dark mode top bar: keep the two media-scoped `theme-color` metas (light #b3402a, dark #16150f) and `apple-mobile-web-app-status-bar-style: black-translucent`; the page paints the status-bar strip (`body::before`, `--bar`), and every top element pads with `env(safe-area-inset-top)`. A single theme-color / `default` style gave a light bar in dark mode.
 - `vite-plugin-pwa` (config in `vite.config.js`) generates `manifest.webmanifest`, `sw.js` (Workbox) and `registerSW.js`
   at build time; icons are `public/icons/*.png` (rendered with Playwright; red rounded square + white 歌). Sidebar
