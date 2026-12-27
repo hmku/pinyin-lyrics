@@ -160,3 +160,45 @@ export async function fetchChords(id) {
   chordCache.set(id, d);
   return d;
 }
+
+// ---------- English translation (machine, fetched at runtime; never stored in the repo) ----------
+const TR_API = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t';
+const TR_PREFIX = 'tr1:';
+
+async function gtx(text) {
+  const r = await fetch(TR_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+    body: 'q=' + encodeURIComponent(text),
+  });
+  if (!r.ok) throw new Error(`translate ${r.status}`);
+  const d = await r.json();
+  return (d[0] || []).map((s) => s[0] || '').join('');
+}
+
+/** Map of Chinese line -> English, for the given lines (translated as one batch, simplified text in).
+ *  Cached in localStorage per song (`tr1:<id>`). Falls back to one request per line if the batch
+ *  comes back with a different number of lines. */
+export async function fetchTranslation(id, lines) {
+  const key = TR_PREFIX + id;
+  const cached = JSON.parse(localStorage.getItem(key) || 'null') || {};
+  const todo = [...new Set(lines.filter((l) => l && /[\u3400-\u9fff]/.test(l) && !(l in cached)))];
+  if (!todo.length) return cached;
+  const simp = todo.map((l) => toSimp(l).replace(/\n/g, ' '));
+  const chunks = []; // keep each POST well under the endpoint's ~5000-char limit
+  for (let i = 0, cur = []; i <= simp.length; i++) {
+    if (i === simp.length || cur.join('\n').length + simp[i].length > 1500) { if (cur.length) chunks.push(cur); cur = []; }
+    if (i < simp.length) cur.push(simp[i]);
+  }
+  let k = 0;
+  for (const c of chunks) {
+    let out = (await gtx(c.join('\n'))).split('\n').map((s) => s.trim());
+    if (out.length !== c.length) { // one at a time: bursts get rate-limited
+      out = [];
+      for (const l of c) out.push((await gtx(l)).trim());
+    }
+    out.forEach((t) => { cached[todo[k++]] = t; });
+  }
+  try { localStorage.setItem(key, JSON.stringify(cached)); } catch { /* quota: ignore */ }
+  return cached;
+}

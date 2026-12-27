@@ -1,6 +1,6 @@
 import './style.css';
 import { initPwa } from './pwa.js';
-import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords } from './lyrics.js';
+import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords, fetchTranslation } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -9,7 +9,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 // Phones get a smaller default font size. A stored size counts as the user's choice if they pressed A-/A+
 // (sizeChosen) or it differs from the old universal default 26 (saved before sizeChosen existed).
 const SMALL_SCREEN = window.matchMedia('(max-width: 760px)').matches;
-const DEFAULTS = { chords: true, singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: SMALL_SCREEN ? 22 : 26, artist: '' };
+const DEFAULTS = { english: true, chords: true, singers: true, mode: 'both', tone: 'symbol', script: 'orig', toneColors: false, hoverReveal: false, size: SMALL_SCREEN ? 22 : 26, artist: '' };
 const stored = JSON.parse(localStorage.getItem('settings') || '{}');
 if (!stored.sizeChosen && stored.size === 26) delete stored.size;
 const settings = { ...DEFAULTS, ...stored };
@@ -98,6 +98,29 @@ function convertScript(text) {
   return text;
 }
 
+/** Text to translate for a lyric row: the sung text without duet markers. */
+const trKey = (r) => (r.a?.segs ? r.a.segs.map((g) => g.text).join(' ') : r.l);
+let trPending = null;
+async function loadTranslation(s, rows) {
+  if (trPending === s.lrclib_id) return;
+  trPending = s.lrclib_id;
+  try {
+    const map = await fetchTranslation(s.lrclib_id, [displayTitle(s), ...rows.filter((r) => r.l).map(trKey)]);
+    if (current !== s) return;
+    lastTr = { id: s.lrclib_id, map };
+    renderLyrics();
+    showTitleEn();
+  } catch (e) {
+    console.warn('translation failed', e);
+    if (current === s && !$('#trNote')) $('#lyrics').insertAdjacentHTML('afterbegin', '<div id="trNote" class="muted tr-note">English translation unavailable right now (translator not reachable). Toggle English off/on to retry.</div>');
+  } finally { if (trPending === s.lrclib_id) trPending = null; }
+}
+function showTitleEn() {
+  const el = $('#titleEn'); if (!el || !current) return;
+  const en = settings.english && lastTr?.id === current.lrclib_id ? lastTr.map[displayTitle(current)] : '';
+  el.textContent = en || ''; el.hidden = !en;
+}
+
 function renderLine(line, segs, chords) {
   if (!line) return '<div class="gap"></div>';
   const cls = chords && chords.size ? 'line chorded' : 'line';
@@ -146,11 +169,13 @@ function applyView() {
   $('#toneColors').checked = settings.toneColors;
   $('#singers').checked = settings.singers;
   $('#chordsBox').checked = settings.chords;
+  $('#englishBox').checked = settings.english;
   app.classList.toggle('singer-colors', settings.singers);
   $('#hoverReveal').checked = settings.hoverReveal;
 }
 
 let lastRec = null;
+let lastTr = null; // { id, map: Chinese line -> English }
 let lastChords = null; // chord data for current song (or null)
 function renderLyrics() {
   if (!lastRec || !current || lastRec.id !== current.lrclib_id) return;
@@ -176,13 +201,17 @@ function renderLyrics() {
   const secHtml = (k) => (secs.has(k) ? `<div class="section-label">${esc(secs.get(k))}</div>` : '');
   let html = '';
   const done = new Set();
+  const tr = settings.english && lastTr?.id === current.lrclib_id ? lastTr.map : null;
   for (const r of out) {
     if (r.ne !== null && !done.has(r.ne)) { html += interHtml(r.ne) + secHtml(r.ne); done.add(r.ne); }
     html += renderLine(r.l, r.a?.segs, r.chords);
+    const en = tr && r.l && tr[trKey(r)];
+    if (en) html += `<div class="tr">${esc(en)}</div>`;
   }
   for (const k of inter.keys()) if (!done.has(k) && k >= ne) html += interHtml(k);
   $('#lyrics').innerHTML = html;
   $('#app').classList.toggle('has-chords', !!cd);
+  if (settings.english && !tr) loadTranslation(current, out);
   fitChords();
   renderLegend(assigned ? part : null);
   renderChordInfo();
@@ -254,6 +283,7 @@ async function showSong(s, { push = true } = {}) {
   const isSaved = s.mine || songs.some((x) => x.lrclib_id === s.lrclib_id && !x.mine && !x.online);
   $('#songHeader').innerHTML = `
     <h1>${renderLine(convertScript(displayTitle(s))).replace('class="line"', 'class="line title"')}</h1>
+    <div id="titleEn" class="title-en" hidden></div>
     <div class="meta">${esc(s.artist)}${s.album ? ' · ' + esc(s.album) : ''}
       ${s.spotify_uri ? `· <a href="https://open.spotify.com/track/${s.spotify_uri.split(':').pop()}" target="_blank" rel="noopener">Spotify</a>` : ''}
       ${!isSaved ? '· <button id="saveSong" class="link">★ save to my list</button>' : ''}
@@ -288,6 +318,7 @@ function rerender() { save(); applyView(); renderLyrics(); if (current) showHead
 function showHeaderOnly() {
   const h = $('#songHeader h1');
   if (h) h.innerHTML = renderLine(convertScript(displayTitle(current))).replace('class="line"', 'class="line title"');
+  showTitleEn();
   // legend is re-rendered by renderLyrics
 }
 
@@ -300,6 +331,7 @@ function bind() {
   $('#hoverReveal').addEventListener('change', (e) => { settings.hoverReveal = e.target.checked; rerender(); });
   $('#singers').addEventListener('change', (e) => { settings.singers = e.target.checked; rerender(); });
   $('#chordsBox').addEventListener('change', (e) => { settings.chords = e.target.checked; rerender(); });
+  $('#englishBox').addEventListener('change', (e) => { settings.english = e.target.checked; rerender(); });
   $('#smaller').onclick = () => { settings.size = Math.max(14, settings.size - 2); settings.sizeChosen = true; rerender(); };
   $('#bigger').onclick = () => { settings.size = Math.min(56, settings.size + 2); settings.sizeChosen = true; rerender(); };
   $('#back').onclick = () => { if (histPos > 0) history.back(); };
@@ -359,6 +391,7 @@ function bind() {
     else if (k === 't') cycle('tone');
     else if (k === 's') cycle('script');
     else if (k === 'c') { settings.toneColors = !settings.toneColors; rerender(); }
+    else if (k === 'e') { settings.english = !settings.english; rerender(); }
     else if (k === 'g') { settings.chords = !settings.chords; rerender(); }
     else if (k === 'v') { settings.singers = !settings.singers; rerender(); }
     else if (k === 'h') { settings.hoverReveal = !settings.hoverReveal; rerender(); }

@@ -8,6 +8,7 @@ Static Vite site (vanilla JS) showing Chinese pop lyrics with pinyin. Hosted on 
 - **Never commit lyric text** (copyright). The repo stores only metadata: `public/songs.json` (song list +
   LRCLIB ids), `public/parts.json` (duet singer codes), `public/sections.json` (song-part labels) and
   `public/chords/<lrclib_id>.json` (chord names + character positions). The browser fetches lyrics from LRCLIB at runtime.
+- **English translations are never stored either**: the browser machine-translates each song at runtime (Google `translate_a/single?client=gtx`, CORS `*`, POST, one batch per song, simplified text in) and caches it in localStorage `tr1:<id>` (`fetchTranslation` in `src/lyrics.js`). The endpoint rate-limits datacenter IPs (redirect to google.com/sorry), so test it from cloud with a mocked route (Playwright `page.route`), not live; on failure the app shows a note and the lyrics without English.
   Annotated lyrics used as a source for duet parts live in the scratchpad, never in the repo.
 - Pinyin is computed client-side (`src/lyrics.js`): text → simplified via OpenCC `tw→cn` preset → pinyin-pro.
   Fix systematic misreadings there (`PY_CHAR_FIX`, `customPinyin`), not per song.

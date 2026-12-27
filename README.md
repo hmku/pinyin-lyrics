@@ -14,6 +14,7 @@ Static web app for reading Chinese pop lyrics (mostly Jay Chou 周杰倫) with p
 ## Features
 - **Duets**: lines are coloured by singer (legend under the title, toggle `singers` / key `v`). Data in
   `public/parts.json` (singer codes only, no lyrics); see `.claude/skills/add-songs/SKILL.md` step 4.
+- **English**: machine translation (Google Translate, fetched in the browser and cached; nothing stored in the repo) under each line; toggle "English" or press `e`.
 - **Chords**: guitar chords above the lyrics (plus intro/interlude rows, capo) for songs with a chord sheet
   (mostly from Ultimate Guitar). Data in `public/chords/<lrclib_id>.json`: chord names and character positions only.
   Toggle `chords` / key `g`. Built with `scripts/chords.py`.
