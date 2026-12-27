@@ -1,6 +1,9 @@
 // Lyrics fetching (LRCLIB, runtime, cached) and pinyin annotation.
 import { pinyin, customPinyin } from 'pinyin-pro';
 import * as OpenCC from 'opencc-js';
+import { hasHan } from './lines.js';
+
+export { toLines, displayTitle } from './lines.js';
 
 const API = 'https://lrclib.net/api';
 const CACHE_PREFIX = 'lrc:';
@@ -38,12 +41,6 @@ export async function searchOnline(q) {
   const r = await fetch(`${API}/search?q=${encodeURIComponent(q)}`);
   if (!r.ok) throw new Error(`LRCLIB ${r.status}`);
   return (await r.json()).filter((x) => x.plainLyrics && !x.instrumental);
-}
-
-/** Lyric lines; prefers plain lyrics. LRC timestamps are stripped (some "plain" lyrics contain them). */
-export function toLines(rec) {
-  const text = rec.plainLyrics || rec.syncedLyrics || '';
-  return text.replace(/\r/g, '').split('\n').map((l) => l.replace(/^\s*(\[[^\]]*\])+/, '').trim());
 }
 
 // ---------- duet singers ----------
@@ -161,9 +158,11 @@ export async function fetchChords(id) {
   return d;
 }
 
-// ---------- English translation (machine, fetched at runtime; never stored in the repo) ----------
+// ---------- English translation (fetched at runtime; never stored in the repo) ----------
+// Claude Haiku via /api/translate for songs on the site's list; Google Translate for other songs or if that fails.
 const TR_API = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=zh-CN&tl=en&dt=t';
-const TR_PREFIX = 'tr1:';
+const TR_PREFIX = 'tr1:';      // Google
+const CLAUDE_PREFIX = 'tr2:';  // Claude
 
 async function gtx(text) {
   const r = await fetch(TR_API, {
@@ -176,13 +175,35 @@ async function gtx(text) {
   return (d[0] || []).map((s) => s[0] || '').join('');
 }
 
+async function claudeTranslation(id) {
+  const key = CLAUDE_PREFIX + id;
+  const cached = localStorage.getItem(key);
+  if (cached) return JSON.parse(cached);
+  const r = await fetch(`/api/translate?id=${id}`, { signal: AbortSignal.timeout(60000) });
+  if (!r.ok) throw new Error(`api/translate ${r.status}`);
+  const d = await r.json();
+  try { localStorage.setItem(key, JSON.stringify(d)); } catch { /* quota: ignore */ }
+  return d;
+}
+
+/** Map of Chinese text -> English for the title and rows ({key: text, ne: non-empty line index}). */
+export async function fetchTranslation(id, title, rows, onList) {
+  if (onList) {
+    try {
+      const d = await claudeTranslation(id);
+      return { [title]: d.title, ...Object.fromEntries(rows.map((r) => [r.key, d.lines[r.ne]])) };
+    } catch (e) { console.warn('Claude translation failed, using Google', e); }
+  }
+  return googleTranslation(id, [title, ...rows.map((r) => r.key)]);
+}
+
 /** Map of Chinese line -> English, for the given lines (translated as one batch, simplified text in).
  *  Cached in localStorage per song (`tr1:<id>`). Falls back to one request per line if the batch
  *  comes back with a different number of lines. */
-export async function fetchTranslation(id, lines) {
+async function googleTranslation(id, lines) {
   const key = TR_PREFIX + id;
   const cached = JSON.parse(localStorage.getItem(key) || 'null') || {};
-  const todo = [...new Set(lines.filter((l) => l && /[\u3400-\u9fff]/.test(l) && !(l in cached)))];
+  const todo = [...new Set(lines.filter((l) => l && hasHan(l) && !(l in cached)))];
   if (!todo.length) return cached;
   const simp = todo.map((l) => toSimp(l).replace(/\n/g, ' '));
   const chunks = []; // keep each POST well under the endpoint's ~5000-char limit

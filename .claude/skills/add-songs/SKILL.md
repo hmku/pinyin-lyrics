@@ -85,3 +85,4 @@ missing labels on repeated choruses. Never put lyric text in the file. Re-read +
 Cross-check (or have a subagent cross-check) the new chords and labels as in CLAUDE.md "Data quality"; record
 unverified/no-chord songs in `docs/TODO.md`. Update README song count, `npm run build`, commit, push to `main` (Vercel
 auto-deploys), then confirm `https://lyrics.harrisonku.com/songs.json` has the new count.
+Then open `https://lyrics.harrisonku.com/api/translate?id=<lrclib_id>` once per new song: it creates and caches the English translation (expect 200).

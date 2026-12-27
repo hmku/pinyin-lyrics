@@ -1,6 +1,6 @@
 import './style.css';
 import { initPwa } from './pwa.js';
-import { fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords, fetchTranslation } from './lyrics.js';
+import { displayTitle, fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords, fetchTranslation } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -23,7 +23,6 @@ let parts = {};          // lrclib_id -> duet singer data (public/parts.json)
 let sectionsData = {};   // lrclib_id -> [{before, label}] verified song parts (public/sections.json); overrides chord-sheet labels
 const saved = () => JSON.parse(localStorage.getItem('savedSongs') || '[]');
 
-const displayTitle = (s) => s.title.replace(/\s+-\s+.*$/, '');
 const mainArtist = (s) => s.artist.split(',')[0].trim();
 
 function indexSong(s) {
@@ -105,7 +104,8 @@ async function loadTranslation(s, rows) {
   if (trPending === s.lrclib_id) return;
   trPending = s.lrclib_id;
   try {
-    const map = await fetchTranslation(s.lrclib_id, [displayTitle(s), ...rows.filter((r) => r.l).map(trKey)]);
+    const map = await fetchTranslation(s.lrclib_id, displayTitle(s),
+      rows.filter((r) => r.l).map((r) => ({ key: trKey(r), ne: r.ne })), !s.mine && !s.online);
     if (current !== s) return;
     lastTr = { id: s.lrclib_id, map };
     renderLyrics();
