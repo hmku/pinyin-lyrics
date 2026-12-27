@@ -1,5 +1,6 @@
 import './style.css';
 import { initPwa } from './pwa.js';
+import { initSwipe } from './swipe.js';
 import { displayTitle, fetchLyrics, searchOnline, toLines, annotate, pinyinKeys, toSimp, toTrad, assignSingers, hasGenericMarkers, GENERIC_PART, fetchChords, fetchTranslation } from './lyrics.js';
 
 const $ = (s) => document.querySelector(s);
@@ -338,6 +339,7 @@ function bind() {
   $('#fwd').onclick = () => { if (histPos < histMax) history.forward(); };
   $('#openSidebar').onclick = () => document.body.classList.add('sidebar-open');
   $('#closeSidebar').onclick = () => document.body.classList.remove('sidebar-open');
+  initSwipe();
 
   $('#search').addEventListener('input', renderList);
   $('#search').addEventListener('keydown', (e) => {

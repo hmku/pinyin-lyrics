@@ -85,6 +85,7 @@ Must hold on phones (360–430px, iOS Safari, Android Chrome, installed PWA) and
   `#content.scrollWidth <= clientWidth`, every `.chord` right edge ≤ viewport; touch-scroll (CDP
   `Input.synthesizeScrollGesture`) leaves `window.scrollY === 0` while `#content.scrollTop` grows. Look at screenshots.
   LRCLIB rate-limits many fresh contexts: route `lrclib.net/api/get/*` through an in-test cache.
+- Swipe right (starting in the left 40% of the screen) opens the song list, swipe left closes it (`src/swipe.js`). Touches in the left 20 px are `preventDefault`ed so iOS doesn't treat them as "back"; vertical drags there are scrolled by hand. Sideways-scrolling rows (`.toggles`, `.chips`) are excluded: add any new one to that list.
 
 ## Before pushing
 `npm run build` must pass; for UI changes, check it in headless Chromium (Playwright is preinstalled in cloud
